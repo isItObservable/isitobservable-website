@@ -1,0 +1,8 @@
+# ISI-7953 — editor-facing publishing. Editors open one of the structured forms below to publish
+# to the static Astro site; they never touch Git, Markdown or YAML (design ISI-7924 §1). Blank
+# free-form issues are disabled so every content issue carries the fields the pipeline needs.
+blank_issues_enabled: false
+contact_links:
+  - name: 📚 Documentation / how publishing works
+    url: https://github.com/isItObservable/isitobservable-website/blob/main/CLAUDE.md
+    about: How the site is built and how an issue becomes a live page.

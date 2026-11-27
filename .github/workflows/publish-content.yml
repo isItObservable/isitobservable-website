@@ -1,0 +1,107 @@
+# ISI-7953 / design ISI-7924 §2 (Track B), §4–§6 — the day-one, zero-infra publishing bridge.
+#
+# Editor opens an Issue Form (article / livestream / news) → GitHub auto-applies `publish` +
+# `content:<type>` → this Action parses the form into a content file (scripts/publish-issue.ts) and
+# opens a PR a human reviews and merges. The existing deploy.yml (push to main) puts it live. No
+# auto-publish: every page is a human-merged PR, exactly the board's trust decision (§5).
+#
+# This is the fallback engine. When the ContentRemixer homelab operator (Track A) is production-ready
+# it drafts the body via the `recycle:*` labels the same forms already carry; at that point drop
+# `publish` from the three templates so only one engine reacts — the Issue Forms and the front-matter
+# contract stay identical, so editors see no change (design ISI-7924 §2/§7).
+name: publish-content
+
+on:
+  issues:
+    types: [opened, labeled]
+  # Link-back / close happens when the publish PR merges (§5 step 4, §6).
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  # --- Draft a PR from a submitted Issue Form -------------------------------
+  draft:
+    if: >
+      github.event_name == 'issues' &&
+      contains(github.event.issue.labels.*.name, 'publish')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .node-version }
+
+      - id: build
+        continue-on-error: true
+        run: node scripts/publish-issue.ts
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
+
+      # Validation failed (missing/invalid field): tell the editor on the issue and stop. The issue
+      # stays open so they can edit and re-apply the `publish` label (§5 step 5).
+      - name: Comment the validation error
+        if: steps.build.outputs.error != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue comment "${{ github.event.issue.number }}" --repo "${{ github.repository }}" --body \
+            "⚠️ Couldn't build a draft from this issue: ${{ steps.build.outputs.error }}
+
+          Fix the field above, then remove and re-add the **publish** label to try again."
+          gh issue edit "${{ github.event.issue.number }}" --repo "${{ github.repository }}" --add-label publish-failed
+
+      - name: Open the review PR
+        if: steps.build.outputs.error == '' && steps.build.outputs.path != ''
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: content/issue-${{ github.event.issue.number }}-${{ steps.build.outputs.slug }}
+          base: main
+          title: 'Publish: ${{ steps.build.outputs.title }} (#${{ github.event.issue.number }})'
+          commit-message: 'content: publish "${{ steps.build.outputs.title }}" (#${{ github.event.issue.number }})'
+          labels: content, automated
+          delete-branch: true
+          body: |
+            Drafted from #${{ github.event.issue.number }} by `publish-content.yml` (Track B).
+
+            - Collection: `${{ steps.build.outputs.collection }}`
+            - File: `${{ steps.build.outputs.path }}`
+
+            Review the rendered card/page in the PR's `astro build` check, then **merge** to publish.
+
+            Closes #${{ github.event.issue.number }}
+
+      - name: Comment the PR link on the issue
+        if: steps.build.outputs.error == '' && steps.build.outputs.path != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue comment "${{ github.event.issue.number }}" --repo "${{ github.repository }}" --body \
+            "📝 A review PR was opened from this issue (branch \`content/issue-${{ github.event.issue.number }}-${{ steps.build.outputs.slug }}\`). A maintainer reviews the build check and merges to publish."
+
+  # --- Link back + close when the publish PR merges -------------------------
+  # Routes for the new collections aren't built yet (ISI-7916), so we don't assert a live URL here —
+  # that's the Phase-2 `deployment_status` link-back (§6). For now: confirm the merge/deploy and let
+  # the PR's "Closes #N" auto-close the issue. The merge → deploy.yml → Pages path is unchanged.
+  linkback:
+    if: >
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'content/issue-')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comment deploy status on the source issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Branch shape: content/issue-<N>-<slug>  → recover the source issue number.
+          ref="${{ github.event.pull_request.head.ref }}"
+          num="$(printf '%s' "$ref" | sed -E 's#^content/issue-([0-9]+)-.*#\1#')"
+          [ -n "$num" ] || exit 0
+          gh issue comment "$num" --repo "${{ github.repository }}" --body \
+            "✅ Merged in #${{ github.event.pull_request.number }} — the site is rebuilding and will be live shortly (see the Pages deploy). Closing."

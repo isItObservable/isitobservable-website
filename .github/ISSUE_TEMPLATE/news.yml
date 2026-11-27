@@ -1,0 +1,68 @@
+# ISI-7953 / design ISI-7924 §1c — News (manual entry). Maps to `cloudnative-news/` or `otel-news/`
+# depending on the "News stream" choice. This is the editor escape hatch; automated weekly ingestion
+# (ISI-7949 / ingest-news.yml) stays the primary path and writes the same schema.
+#
+# `category` and `type` are fixed per feed (defaulted by the Zod schema), so the form doesn't ask for
+# them — the stream choice selects the collection.
+name: 🗞️ News (CloudNative / OTel)
+description: Manually publish a weekly CloudNative News or OTel News issue.
+title: '[News] '
+labels: [publish, 'content:news', 'recycle:news']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill this in to publish a **news** issue by hand. A pull request is opened for a human to
+        review and merge. The weekly automated ingest normally handles this — use this form for a
+        one-off or correction.
+  - type: dropdown
+    id: news-stream
+    attributes:
+      label: News stream
+      description: Picks which feed (and collection) the issue belongs to.
+      options:
+        - CloudNative News
+        - OTel News
+    validations:
+      required: true
+  - type: input
+    id: issue-number
+    attributes:
+      label: Issue number
+      description: The weekly issue number, e.g. 42.
+    validations:
+      required: true
+  - type: input
+    id: publish-date
+    attributes:
+      label: Publish date
+      description: YYYY-MM-DD. Defaults to today if left blank.
+    validations:
+      required: false
+  - type: input
+    id: canonical-source-url
+    attributes:
+      label: Canonical source URL
+      description: The generated source this issue mirrors (https://…).
+    validations:
+      required: true
+  - type: input
+    id: title
+    attributes:
+      label: Title
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Short description
+      description: One paragraph shown on the card and in the social/OG preview.
+    validations:
+      required: true
+  - type: textarea
+    id: body
+    attributes:
+      label: Body
+      description: The news issue content (Markdown).
+    validations:
+      required: true
