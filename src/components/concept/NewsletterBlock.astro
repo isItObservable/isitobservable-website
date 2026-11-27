@@ -1,0 +1,31 @@
+---
+// "The Friday Briefing" — a navy block on the light editorial zone with inline capture and a cyan
+// Subscribe. The form target (Buttondown) is wired in ISI-7954; for now it points at /newsletter.
+// Spec: parent plan §5.3c.
+---
+<section class="newsletter">
+  <div class="content">
+    <p class="eyebrow">WEEKLY · NO FLUFF</p>
+    <h2 class="title">The Friday Briefing</h2>
+    <p class="dek">Cloud-native and OpenTelemetry, distilled — one short email every Friday.</p>
+  </div>
+  <form class="form" action="/newsletter" method="get">
+    <label class="visually-hidden" for="nl-email">Email address</label>
+    <input id="nl-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" />
+    <button type="submit">Subscribe</button>
+  </form>
+</section>
+
+<style>
+  .newsletter { background: linear-gradient(90deg, var(--navy), var(--navy-700)); border-radius: var(--radius-screen); padding: 32px; display: grid; gap: 20px; }
+  @media (min-width: 800px) { .newsletter { grid-template-columns: 1fr auto; align-items: center; padding: 40px 48px; } }
+  .content { display: grid; gap: 8px; }
+  .eyebrow { font-family: var(--font-arcade); font-size: 9px; letter-spacing: 1px; color: rgba(255, 255, 255, 0.55); margin: 0; }
+  .title { font-family: var(--font-head); color: var(--white); font-size: 24px; margin: 0; }
+  .dek { margin: 0; font-size: 14px; color: rgba(255, 255, 255, 0.75); }
+  .form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .form input { flex: 1 1 220px; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.08); color: var(--white); }
+  .form input::placeholder { color: rgba(255, 255, 255, 0.5); }
+  .form button { background: var(--cat-k8s); color: var(--navy); font-weight: 700; padding: 10px 18px; border-radius: 10px; }
+  .form button:hover { box-shadow: 0 0 24px -6px var(--cat-k8s); }
+</style>

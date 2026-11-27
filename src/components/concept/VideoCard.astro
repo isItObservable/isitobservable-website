@@ -1,0 +1,53 @@
+---
+// Twin video card: 16:9 thumbnail + category tag + title, with the two actions every episode carries —
+// ▶ Watch (the video) and 📖 Blog (the written side). Spec: parent plan §5 "Twin video card".
+import { Image } from 'astro:assets';
+import CategoryTag from './CategoryTag.astro';
+import { type Video, cardImage, catColor, videoUrl, ytWatch } from '~/lib/concept';
+
+interface Props { video: Video }
+const { video: v } = Astro.props;
+const img = cardImage(v);
+const url = videoUrl(v);
+---
+<article class="card" style={`--accent: ${catColor(v.data.category)}`}>
+  <a class="thumb" href={url} aria-label={v.data.title}>
+    {img && 'local' in img && (
+      <Image src={img.local} alt="" widths={[264, 528, 640]} sizes="(min-width: 800px) 300px, 80vw" loading="lazy" />
+    )}
+    {img && 'remote' in img && (
+      <img src={img.remote} alt="" width="480" height="360" loading="lazy" />
+    )}
+    {!img && <span class="thumb-fallback" aria-hidden="true"></span>}
+    <span class="badge" aria-hidden="true">▶</span>
+  </a>
+  <div class="meta">
+    <CategoryTag category={v.data.category} />
+    <h3 class="title"><a href={url}>{v.data.title}</a></h3>
+    <div class="actions">
+      {v.data.youtubeId && <a class="action watch" href={ytWatch(v.data.youtubeId)} target="_blank" rel="noopener">▶ Watch</a>}
+      <a class="action read" href={url}>📖 Blog</a>
+    </div>
+  </div>
+</article>
+
+<style>
+  .card { display: grid; gap: 10px; }
+  .thumb { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: linear-gradient(135deg, var(--navy-700), var(--navy-900)); }
+  .thumb :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .thumb-fallback { position: absolute; inset: 0; }
+  .badge { position: absolute; left: 10px; bottom: 10px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 70%, transparent); color: var(--white); font-size: 13px; }
+  .card:hover .thumb { box-shadow: 0 0 0 1px var(--accent), 0 0 24px -6px var(--accent); }
+  .meta { display: grid; gap: 8px; justify-items: start; }
+  .title { font-family: var(--font-head); font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--navy); }
+  .title a:hover { color: var(--navy-600); }
+  .actions { display: flex; gap: 12px; font-size: 13px; font-weight: 600; }
+  .action.watch { color: var(--navy); }
+  .action.read { color: rgba(3, 43, 68, 0.6); }
+  .action:hover { text-decoration: underline; }
+  /* On the dark screening room the card text flips to white (set by the parent surface). */
+  :global(.surface-watch) .title, :global(.screening-room) .title { color: var(--white); }
+  :global(.surface-watch) .title a:hover, :global(.screening-room) .title a:hover { color: var(--cat-k8s); }
+  :global(.surface-watch) .action.watch, :global(.screening-room) .action.watch { color: var(--white); }
+  :global(.surface-watch) .action.read, :global(.screening-room) .action.read { color: rgba(255, 255, 255, 0.6); }
+</style>

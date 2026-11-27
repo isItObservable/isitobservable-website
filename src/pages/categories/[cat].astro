@@ -1,0 +1,47 @@
+---
+// Category page: all episodes under one accent. Header carries the category colour; grid of twin
+// cards below. One accent owns the category everywhere. Spec: parent plan §5 /categories/:cat.
+import Base from '~/layouts/Base.astro';
+import VideoCard from '~/components/concept/VideoCard.astro';
+import { byCategory, catColor, catLabel, getVideos } from '~/lib/concept';
+import { taxonomy, type CategoryId } from '~/content/taxonomy';
+
+export async function getStaticPaths() {
+  const groups = byCategory(await getVideos());
+  return (Object.keys(taxonomy) as CategoryId[]).map((cat) => ({
+    params: { cat },
+    props: { cat, videos: groups.get(cat) ?? [] },
+  }));
+}
+
+const { cat, videos } = Astro.props as { cat: CategoryId; videos: Awaited<ReturnType<typeof getVideos>> };
+---
+<Base title={catLabel(cat)} description={`${catLabel(cat)} episodes from Is It Observable — watch and read.`} chrome="concept" robots="noindex">
+  <div class="container page">
+    <header class="head" style={`--accent: ${catColor(cat)}`}>
+      <span class="bar" aria-hidden="true"></span>
+      <div>
+        <p class="eyebrow">CATEGORY</p>
+        <h1>{catLabel(cat)}</h1>
+        <p class="count">{videos.length} {videos.length === 1 ? 'episode' : 'episodes'}</p>
+      </div>
+    </header>
+
+    {videos.length > 0 ? (
+      <div class="grid">{videos.map((v) => <VideoCard video={v} />)}</div>
+    ) : (
+      <p class="empty">No episodes in this category yet.</p>
+    )}
+  </div>
+</Base>
+
+<style>
+  .page { padding: 32px 24px 64px; display: grid; gap: 28px; }
+  .head { display: flex; align-items: center; gap: 16px; }
+  .bar { width: 6px; align-self: stretch; min-height: 56px; border-radius: 3px; background: var(--accent); }
+  .eyebrow { font-family: var(--font-arcade); font-size: 9px; letter-spacing: 1px; color: var(--navy-600); }
+  .head h1 { color: var(--navy); }
+  .count { font-size: 14px; color: rgba(3, 43, 68, 0.55); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; }
+  .empty { font-size: var(--step-0); color: rgba(3, 43, 68, 0.6); }
+</style>

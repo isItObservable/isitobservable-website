@@ -5,6 +5,8 @@ import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
 import Header from '~/components/Header.astro';
 import Footer from '~/components/Footer.astro';
+import ConceptNav from '~/components/concept/ConceptNav.astro';
+import ConceptFooter from '~/components/concept/ConceptFooter.astro';
 import { DEFAULT_DESCRIPTION, SITE_NAME } from '~/lib/site';
 import { pageTitle } from '~/lib/seo';
 
@@ -16,8 +18,10 @@ interface Props {
   jsonLd?: Record<string, unknown>[];
   siteNameFirst?: boolean; // search: "Is It Observable | Search"
   stickyHeader?: boolean; // category pages have their own sticky bar
+  chrome?: 'craft' | 'concept'; // 'concept' swaps in the Broadcast × Observatory nav/footer (ISI-7950)
+  bodyClass?: string; // e.g. 'surface-watch' for the dark cinema (video) pages
 }
-const { title, description = DEFAULT_DESCRIPTION, image, robots = 'all', jsonLd = [], siteNameFirst = false, stickyHeader = true } = Astro.props;
+const { title, description = DEFAULT_DESCRIPTION, image, robots = 'all', jsonLd = [], siteNameFirst = false, stickyHeader = true, chrome = 'craft', bodyClass } = Astro.props;
 
 const fullTitle = pageTitle(title, siteNameFirst);
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
@@ -85,12 +89,12 @@ const json = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
       })(window,document,'script','dataLayer','GTM-WKGL2LN');
     </script>
   </head>
-  <body>
+  <body class={bodyClass}>
     <noscript><iframe data-src="https://www.googletagmanager.com/ns.html?id=GTM-WKGL2LN" height="0" width="0" style="display:none;visibility:hidden" class="optanon-category-C0003"></iframe></noscript>
     <a class="skip visually-hidden" href="#main">Skip to content</a>
-    <Header sticky={stickyHeader} />
+    {chrome === 'concept' ? <ConceptNav /> : <Header sticky={stickyHeader} />}
     <main id="main"><slot /></main>
-    <Footer />
+    {chrome === 'concept' ? <ConceptFooter /> : <Footer />}
   </body>
 </html>
 
