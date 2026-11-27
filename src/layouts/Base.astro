@@ -93,7 +93,9 @@ const json = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
     <noscript><iframe data-src="https://www.googletagmanager.com/ns.html?id=GTM-WKGL2LN" height="0" width="0" style="display:none;visibility:hidden" class="optanon-category-C0003"></iframe></noscript>
     <a class="skip visually-hidden" href="#main">Skip to content</a>
     {chrome === 'concept' ? <ConceptNav /> : <Header sticky={stickyHeader} />}
-    <main id="main"><slot /></main>
+    <!-- Concept pages have no Prose wrapper, so mark the whole main as the Pagefind body here (Craft
+         pages are indexed via Prose's own data-pagefind-body). Makes /search cover the concept content. -->
+    <main id="main" data-pagefind-body={chrome === 'concept' ? true : undefined}><slot /></main>
     {chrome === 'concept' ? <ConceptFooter /> : <Footer />}
   </body>
 </html>
