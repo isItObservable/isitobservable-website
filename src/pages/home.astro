@@ -11,12 +11,16 @@ import Hero from '~/components/concept/Hero.astro';
 import Rail from '~/components/concept/Rail.astro';
 import NewsroomItem from '~/components/concept/NewsroomItem.astro';
 import NewsletterBlock from '~/components/concept/NewsletterBlock.astro';
-import { byCategory, catColor, catLabel, featuredVideo, getNews, getVideos } from '~/lib/concept';
+import LiveBanner from '~/components/concept/LiveBanner.astro';
+import { byCategory, catColor, catLabel, featuredVideo, getLivestreams, getNews, getVideos, nextLive } from '~/lib/concept';
 import { categoryTitle, entryImage, entryUrl, getArticles, topCategoryId } from '~/lib/content';
 
 const videos = await getVideos();
 const featured = featuredVideo(videos);
 const groups = byCategory(videos);
+
+// "Next live" broadcast strip — only rendered when a stream is scheduled or on air.
+const live = nextLive(await getLivestreams());
 
 // v1 rail scope (plan §3.4): Latest + OpenTelemetry + Kubernetes. News lives in the Newsroom below.
 const rails = [
@@ -33,6 +37,8 @@ const blogs = await Promise.all(
 ---
 <Base title="Home" chrome="concept" robots="noindex">
   <div class="container page">
+    {live && <LiveBanner stream={live} />}
+
     {featured && (
       <section class="screening surface-watch">
         <Hero video={featured} episode={videos.length} />

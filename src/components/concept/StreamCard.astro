@@ -1,0 +1,60 @@
+---
+// Livestream card: one component for all three states. Scheduled → date + Register; live → a pulsing
+// LIVE badge + Watch live; past → "Recorded …" + ▶ Watch recording. Past cards fold into the video
+// library (a recording is just a watch-only episode). Spec: parent plan §6 livestreams.
+import { Image } from 'astro:assets';
+import CategoryTag from './CategoryTag.astro';
+import { type Livestream, cardImage, catColor, streamWatchUrl, streamWhen } from '~/lib/concept';
+import { formatDate } from '~/lib/content';
+
+interface Props { stream: Livestream }
+const { stream: l } = Astro.props;
+const img = cardImage(l);
+const action = streamWatchUrl(l);
+const status = l.data.status;
+const label = status === 'live' ? 'Watch live' : status === 'past' ? '▶ Watch recording' : 'Register';
+---
+<article class="card" style={`--accent: ${catColor(l.data.category)}`} data-status={status}>
+  <div class="thumb">
+    {img && 'local' in img && (
+      <Image src={img.local} alt="" widths={[264, 528, 640]} sizes="(min-width: 800px) 300px, 80vw" loading="lazy" />
+    )}
+    {img && 'remote' in img && <img src={img.remote} alt="" width="480" height="360" loading="lazy" />}
+    {!img && <span class="thumb-fallback" aria-hidden="true"></span>}
+    {status === 'live' && <span class="live-badge">● LIVE</span>}
+    {status === 'past' && <span class="badge" aria-hidden="true">▶</span>}
+  </div>
+  <div class="meta">
+    <CategoryTag category={l.data.category} />
+    <h3 class="title">{l.data.title}</h3>
+    <p class="when">
+      {status === 'past'
+        ? `Recorded ${formatDate(l.data.startsAt)}`
+        : streamWhen(l.data.startsAt)}
+    </p>
+    {action && (
+      <a class="action" href={action} target="_blank" rel="noopener">{label}</a>
+    )}
+  </div>
+</article>
+
+<style>
+  .card { display: grid; gap: 10px; }
+  .thumb { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: linear-gradient(135deg, var(--navy-700), var(--navy-900)); }
+  .thumb :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .thumb-fallback { position: absolute; inset: 0; }
+  .badge { position: absolute; left: 10px; bottom: 10px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 70%, transparent); color: var(--white); font-size: 13px; }
+  .live-badge { position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 4px; background: var(--live); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; animation: pulse 1.6s ease-in-out infinite; }
+  .card:hover .thumb { box-shadow: 0 0 0 1px var(--accent), 0 0 24px -6px var(--accent); }
+  .meta { display: grid; gap: 8px; justify-items: start; }
+  .title { font-family: var(--font-head); font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--navy); }
+  .when { margin: 0; font-size: 13px; color: rgba(3, 43, 68, 0.6); }
+  .action { font-size: 13px; font-weight: 600; color: var(--navy); }
+  .action:hover { text-decoration: underline; }
+  @keyframes pulse { 50% { opacity: 0.55; } }
+  @media (prefers-reduced-motion: reduce) { .live-badge { animation: none; } }
+  /* On the dark screening room the text flips to white (set by the parent surface). */
+  :global(.surface-watch) .title, :global(.screening-room) .title { color: var(--white); }
+  :global(.surface-watch) .when, :global(.screening-room) .when { color: rgba(255, 255, 255, 0.6); }
+  :global(.surface-watch) .action, :global(.screening-room) .action { color: var(--white); }
+</style>

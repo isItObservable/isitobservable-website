@@ -3,13 +3,19 @@
 // the cards are static; the filter just toggles them). Spec: parent plan §5 /videos, §3 static-site.
 import Base from '~/layouts/Base.astro';
 import VideoCard from '~/components/concept/VideoCard.astro';
-import { byCategory, catColor, catLabel, getVideos } from '~/lib/concept';
+import StreamCard from '~/components/concept/StreamCard.astro';
+import { byCategory, catColor, catLabel, getLivestreams, getVideos, pastStreams } from '~/lib/concept';
 import { taxonomy, type CategoryId } from '~/content/taxonomy';
 
 const videos = await getVideos();
+// Past livestreams are recordings — they fold into the library alongside the twin episodes.
+const recordings = pastStreams(await getLivestreams());
 const groups = byCategory(videos);
-// Only offer filters for categories that actually have videos.
-const cats = (Object.keys(taxonomy) as CategoryId[]).filter((id) => (groups.get(id)?.length ?? 0) > 0);
+// Offer a filter for any category that has a video or a recording.
+const recCats = new Set(recordings.map((r) => r.data.category));
+const cats = (Object.keys(taxonomy) as CategoryId[]).filter(
+  (id) => (groups.get(id)?.length ?? 0) > 0 || recCats.has(id),
+);
 ---
 <Base title="Videos" description="Every Is It Observable episode — watch the video, read the blog." chrome="concept" robots="noindex">
   <div class="container page">
@@ -28,9 +34,10 @@ const cats = (Object.keys(taxonomy) as CategoryId[]).filter((id) => (groups.get(
       </div>
     )}
 
-    {videos.length > 0 ? (
+    {videos.length > 0 || recordings.length > 0 ? (
       <div class="grid" data-grid>
         {videos.map((v) => <div class="cell" data-category={v.data.category}><VideoCard video={v} /></div>)}
+        {recordings.map((r) => <div class="cell" data-category={r.data.category}><StreamCard stream={r} /></div>)}
       </div>
     ) : (
       <p class="empty">No videos published yet. They land here as the library is migrated.</p>

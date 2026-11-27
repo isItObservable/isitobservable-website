@@ -1,0 +1,64 @@
+---
+// /live — the livestream schedule. Next live up top (banner), then the full upcoming schedule, then
+// past recordings (which also fold into the /videos library). No backend: all static from the
+// livestreams collection. Spec: parent plan §6 livestreams, §3 static-site.
+import Base from '~/layouts/Base.astro';
+import StreamCard from '~/components/concept/StreamCard.astro';
+import LiveBanner from '~/components/concept/LiveBanner.astro';
+import { getLivestreams, nextLive, upcomingStreams, pastStreams } from '~/lib/concept';
+
+const streams = await getLivestreams();
+const featured = nextLive(streams);
+// The scheduled/live list minus the one already shown in the banner.
+const upcoming = upcomingStreams(streams).filter((l) => l.id !== featured?.id);
+const past = pastStreams(streams);
+---
+<Base title="Live" description="Watch Is It Observable live — the schedule of upcoming streams and every past recording." chrome="concept" robots="noindex">
+  <div class="container page">
+    <header class="head">
+      <p class="eyebrow">BROADCAST</p>
+      <h1>Live</h1>
+      <p class="dek">Join us on air, then catch every recording in the library.</p>
+    </header>
+
+    {featured ? (
+      <LiveBanner stream={featured} />
+    ) : (
+      <p class="empty">No stream scheduled right now — <a href="/videos">browse the library</a> while you wait.</p>
+    )}
+
+    {upcoming.length > 0 && (
+      <section class="block">
+        <h2 class="block-title">Upcoming</h2>
+        <div class="grid">{upcoming.map((l) => <StreamCard stream={l} />)}</div>
+      </section>
+    )}
+
+    {past.length > 0 && (
+      <section class="block">
+        <header class="block-head">
+          <h2 class="block-title">Past streams</h2>
+          <a class="see-all" href="/videos">In the library →</a>
+        </header>
+        <div class="grid">{past.map((l) => <StreamCard stream={l} />)}</div>
+      </section>
+    )}
+  </div>
+</Base>
+
+<style>
+  .page { padding: 32px 24px 64px; display: grid; gap: 40px; }
+  .head { display: grid; gap: 8px; }
+  .eyebrow { font-family: var(--font-arcade); font-size: 9px; letter-spacing: 1px; color: var(--navy-600); }
+  .head h1 { color: var(--navy); }
+  .dek { font-size: var(--step-0); color: rgba(3, 43, 68, 0.6); }
+  .block { display: grid; gap: 20px; }
+  .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .block-title { font-family: var(--font-head); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: rgba(3, 43, 68, 0.5); }
+  .see-all { font-size: 13px; font-weight: 600; color: var(--navy-600); white-space: nowrap; }
+  .see-all:hover { text-decoration: underline; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; }
+  .empty { font-size: var(--step-0); color: rgba(3, 43, 68, 0.6); }
+  .empty a { color: var(--navy-600); font-weight: 600; }
+  .empty a:hover { text-decoration: underline; }
+</style>
