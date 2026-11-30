@@ -7,6 +7,6 @@ import { getArticles, getCategories, getPages } from '~/lib/content';
 const entries = [...(await getArticles()), ...(await getPages())];
 const subcategories = (await getCategories()).filter((c) => c.data.parent); // filter by subcategory
 ---
-<Base title="Search" description="Search Is It Observable and explore technologies." siteNameFirst stickyHeader={false}>
+<Base title="Search" description="Search Is It Observable and explore technologies." siteNameFirst stickyHeader={false} chrome="concept" robots="noindex" indexBody={false}>
   <Listing title="Search" entries={entries} categories={subcategories} search />
 </Base>

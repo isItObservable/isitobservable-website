@@ -122,7 +122,7 @@ export default defineConfig({
       // route stays robots=noindex permanently — the `articles` corpus is the canonical indexable copy
       // of that content — so they must not appear here (a sitemap listing noindex URLs sends Google
       // mixed signals). Kept: `/` (the concept home), the article corpus, category and static pages.
-      filter: (page) => !/^\/(videos|categories|news|newsletter|live|home|design-system)(\/|$)/.test(new URL(page).pathname.replace(/\.html$/, '').slice(basePrefix.length)),
+      filter: (page) => !/^\/(videos|categories|news|newsletter|live|home|search|design-system)(\/|$)/.test(new URL(page).pathname.replace(/\.html$/, '').slice(basePrefix.length)),
     }),
     {
       // Feed Me on dynatrace.com downloads /assets/images/<filename> from /api/blog.json: keep the originals at their old URLs.

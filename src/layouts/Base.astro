@@ -19,9 +19,10 @@ interface Props {
   siteNameFirst?: boolean; // search: "Is It Observable | Search"
   stickyHeader?: boolean; // category pages have their own sticky bar
   chrome?: 'craft' | 'concept'; // 'concept' swaps in the Broadcast × Observatory nav/footer (ISI-7950)
+  indexBody?: boolean; // mark <main> as the Pagefind body. Defaults to the concept chrome; set false to keep a concept-chromed page (e.g. /search) out of the index.
   bodyClass?: string; // e.g. 'surface-watch' for the dark cinema (video) pages
 }
-const { title, description = DEFAULT_DESCRIPTION, image, robots = 'all', jsonLd = [], siteNameFirst = false, stickyHeader = true, chrome = 'craft', bodyClass } = Astro.props;
+const { title, description = DEFAULT_DESCRIPTION, image, robots = 'all', jsonLd = [], siteNameFirst = false, stickyHeader = true, chrome = 'craft', indexBody = chrome === 'concept', bodyClass } = Astro.props;
 
 const fullTitle = pageTitle(title, siteNameFirst);
 // Canonical always points at the production root domain, so strip any deploy base from the path
@@ -98,7 +99,7 @@ const json = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
     {chrome === 'concept' ? <ConceptNav /> : <Header sticky={stickyHeader} />}
     <!-- Concept pages have no Prose wrapper, so mark the whole main as the Pagefind body here (Craft
          pages are indexed via Prose's own data-pagefind-body). Makes /search cover the concept content. -->
-    <main id="main" data-pagefind-body={chrome === 'concept' ? true : undefined}><slot /></main>
+    <main id="main" data-pagefind-body={indexBody ? true : undefined}><slot /></main>
     {chrome === 'concept' ? <ConceptFooter /> : <Footer />}
   </body>
 </html>
