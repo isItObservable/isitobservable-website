@@ -10,6 +10,7 @@ import YouTubeEmbed from '~/components/concept/YouTubeEmbed.astro';
 import Rail from '~/components/concept/Rail.astro';
 import { getVideos, videoSlug, catColor, ytWatch } from '~/lib/concept';
 import { formatDate } from '~/lib/content';
+import { withBase } from '~/lib/site';
 
 export async function getStaticPaths() {
   const videos = await getVideos();
@@ -23,7 +24,7 @@ const related = all.filter((v) => v.id !== video.id && v.data.category === video
 ---
 <Base title={video.data.title} description={video.data.description} chrome="concept" robots="noindex">
   <div class="container page">
-    <nav class="back"><a href="/videos">← All videos</a></nav>
+    <nav class="back"><a href={withBase('/videos')}>← All videos</a></nav>
 
     <section class="cinema surface-watch">
       {video.data.youtubeId && <YouTubeEmbed id={video.data.youtubeId} title={video.data.title} />}
@@ -49,7 +50,7 @@ const related = all.filter((v) => v.id !== video.id && v.data.category === video
 
     {related.length > 0 && (
       <section class="related surface-watch">
-        <Rail title="Related episodes" videos={related} accent={catColor(video.data.category)} seeAll={`/categories/${video.data.category}`} />
+        <Rail title="Related episodes" videos={related} accent={catColor(video.data.category)} seeAll={withBase(`/categories/${video.data.category}`)} />
       </section>
     )}
   </div>

@@ -14,7 +14,7 @@ import ArticleRow from '~/components/ArticleRow.astro';
 import Listing from '~/components/Listing.astro';
 import YouTubeTeaser from '~/components/YouTubeTeaser.astro';
 import { categoryId, categoryTitle, getArticles, getCategories, getPages, imageFile, readingTime, type Article, type Category, type Page } from '~/lib/content';
-import { SITE_URL } from '~/lib/site';
+import { SITE_URL, withBase } from '~/lib/site';
 import { metaDescription } from '~/lib/seo';
 
 type Props = { article: Article } | { page: Page } | { category: Category };
@@ -58,7 +58,7 @@ const heroImage = article?.data.image && imageFile(article.data.image.src);
     robots={entry.data.seo?.robots}
     jsonLd={entry.data.jsonLd}
   >
-    <Hero label={label} headline={entry.data.headline ?? entry.data.title} subline={entry.data.subline} back={article && `/${categoryId(article)}`} />
+    <Hero label={label} headline={entry.data.headline ?? entry.data.title} subline={entry.data.subline} back={article ? withBase(`/${categoryId(article)}`) : undefined} />
 
     {article && author ? (
       <>

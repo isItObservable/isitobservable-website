@@ -62,11 +62,14 @@ if (isSearch) {
   const title = root.querySelector<HTMLElement>('[data-listing-title]')!;
   if (query) {
     // Pagefind is generated after the build (postbuild), so it is imported at runtime, not bundled.
-    const pagefindUrl = '/pagefind/pagefind.js';
+    // Under a deploy base (GitHub Pages subpath) the bundle lives at <base>/pagefind/pagefind.js.
+    const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+    const pagefindUrl = `${base}/pagefind/pagefind.js`;
     const pagefind = await import(/* @vite-ignore */ pagefindUrl);
     const search = await pagefind.search(query);
-    // Pagefind reports file URLs (/about.html); cards carry the page URL (/about)
-    const urls: string[] = (await Promise.all(search.results.map((r: { data: () => Promise<{ url: string }> }) => r.data()))).map((d) => d.url.replace(/(\/index)?\.html$/, ''));
+    // Pagefind reports file URLs (/about.html) relative to the indexed site root; cards carry the
+    // page URL (<base>/about), so strip .html and re-apply the base to line the two up.
+    const urls: string[] = (await Promise.all(search.results.map((r: { data: () => Promise<{ url: string }> }) => r.data()))).map((d) => base + d.url.replace(/(\/index)?\.html$/, ''));
     const byUrl = new Map(cards.map((card) => [card.dataset.url!, card]));
     matches = urls.map((url) => byUrl.get(url)).filter((card): card is HTMLElement => !!card);
   }

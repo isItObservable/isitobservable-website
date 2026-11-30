@@ -1,5 +1,15 @@
 export const SITE_URL = 'https://isitobservable.io';
 export const SITE_NAME = 'Is It Observable';
+
+// Deploy base path. GitHub Pages serves the preview from the subpath /isitobservable-website/, so the
+// build runs with ASTRO_BASE=/isitobservable-website (astro.config.mjs → import.meta.env.BASE_URL,
+// which Vite normalises to a trailing slash). Once the custom domain isitobservable.io is live, drop
+// ASTRO_BASE and base is '/', so BASE_URL is '/' and withBase() below becomes the identity — nothing
+// to revert in the content/components, only the env var.
+export const BASE_URL = import.meta.env.BASE_URL;
+/** Prefix a root-absolute path ("/about", "/videos/x") with the deploy base. No-op for base '/',
+ * anchors ("#id"), and absolute/external URLs ("https://…"). */
+export const withBase = (path: string) => (path.startsWith('/') ? BASE_URL.replace(/\/$/, '') + path : path);
 export const DEFAULT_DESCRIPTION = "Watch tutorials on Observability. Each episode covers a specific technology or framework. Let's explore if your technology is observable!";
 export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/isitobservable';
 export const YOUTUBE_CHANNEL_ID = 'UCRiin4u8YZGlVQRZp7qOOaw';

@@ -7,6 +7,7 @@ import Prose from '~/components/Prose.astro';
 import CategoryTag from '~/components/concept/CategoryTag.astro';
 import { NEWS_FEEDS, newsFeed, newsFeedKey, newsSlug, getNewsByFeed, catColor } from '~/lib/concept';
 import { formatDate } from '~/lib/content';
+import { withBase } from '~/lib/site';
 
 export async function getStaticPaths() {
   const feeds = await Promise.all(NEWS_FEEDS.map((f) => getNewsByFeed(f.key)));
@@ -23,7 +24,7 @@ const sections = issue.data.sections ?? [];
 ---
 <Base title={issue.data.title} description={issue.data.description} chrome="concept" robots="noindex">
   <article class="container page" style={`--accent: ${catColor(issue.data.category)}`}>
-    <nav class="back"><a href={`/news/${feed.key}`}>← {feed.label}</a></nav>
+    <nav class="back"><a href={withBase(`/news/${feed.key}`)}>← {feed.label}</a></nav>
 
     <header class="head">
       <div class="row">

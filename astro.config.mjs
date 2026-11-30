@@ -1,6 +1,6 @@
 // @ts-check
 import { existsSync, readFileSync } from 'node:fs';
-import { copyFile, cp, readdir, stat, writeFile } from 'node:fs/promises';
+import { copyFile, cp, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark';
@@ -8,6 +8,14 @@ import sitemap from '@astrojs/sitemap';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 
 const SITE = 'https://isitobservable.io';
+
+// Deploy base path. GitHub Pages serves the preview from the subpath /isitobservable-website/, so all
+// asset URLs (/_astro/*, processed images) must be prefixed or they 404 at the domain root. The build
+// passes ASTRO_BASE=/isitobservable-website (see .github/workflows/deploy.yml); once the custom domain
+// isitobservable.io is live, drop ASTRO_BASE and base returns to '/' (nothing else to revert — the
+// withBase() helper in src/lib/site.ts and basePrefix below are no-ops for base '/').
+const BASE = process.env.ASTRO_BASE ?? '/';
+const basePrefix = BASE === '/' ? '' : BASE.replace(/\/$/, ''); // '' | '/isitobservable-website'
 
 // Old URLs (from Craft's Retour plugin). Static hosting has no server redirects: Astro writes a page that forwards at once.
 const redirects = Object.fromEntries(JSON.parse(readFileSync(new URL('./redirects.json', import.meta.url), 'utf8')).map((/** @type {{ src: string, dest: string }} */ r) => [r.src, r.dest]));
@@ -24,7 +32,29 @@ const folderIndexes = async (root, dir = root) => {
     await folderIndexes(root, path);
     if (!(await stat(`${path}.html`).catch(() => null))) continue;
     const url = path.slice(root.length); // /open-telemetry
-    await writeFile(`${path}/index.html`, `<!doctype html><meta charset="utf-8"><title>${url}</title><link rel="canonical" href="${SITE}${url}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${url}">`);
+    // canonical points at the production root domain (no base); the refresh target is a live path on
+    // this deploy, so it carries the base prefix (empty for base '/').
+    await writeFile(`${path}/index.html`, `<!doctype html><meta charset="utf-8"><title>${url}</title><link rel="canonical" href="${SITE}${url}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${basePrefix}${url}">`);
+  }
+};
+
+/**
+ * Astro emits a static stub for every `redirects` entry but does not prefix the deploy base onto the
+ * destination, so under the GitHub Pages subpath the old-URL forwards 404. Rewrite the refresh target
+ * and visible link (not the canonical, which stays on the production root domain) to carry the base.
+ * No-op for base '/'. @type {(dir: string) => Promise<void>}
+ */
+const baseRedirects = async (dir) => {
+  if (!basePrefix) return;
+  for (const name of await readdir(dir)) {
+    const path = `${dir}/${name}`;
+    if ((await stat(path)).isDirectory()) { await baseRedirects(path); continue; }
+    if (!name.endsWith('.html')) continue;
+    const html = await readFile(path, 'utf8');
+    if (!html.startsWith('<!doctype html><title>Redirecting to:')) continue; // Astro redirect stub shape
+    await writeFile(path, html
+      .replace(/(content="0;url=)(\/)/, `$1${basePrefix}$2`)
+      .replace(/(<a href=")(\/)/, `$1${basePrefix}$2`));
   }
 };
 
@@ -39,19 +69,26 @@ const contentLinks = () => (/** @type {any} */ tree) => visit(tree, (node) => {
     node.properties.target = '_blank';
     node.properties.rel = ['noopener', 'noreferrer'];
   }
+  // Internal body links are authored root-absolute (/open-telemetry/…). Prefix the deploy base so they
+  // resolve under the GitHub Pages subpath; no-op for base '/'. (// protocol-relative and # anchors skip.)
+  if (node.tagName === 'a' && basePrefix) {
+    const href = String(node.properties?.href ?? '');
+    if (href.startsWith('/') && !href.startsWith('//')) node.properties.href = basePrefix + href;
+  }
   // ![alt](src "width=200"): display width instead of full column width
   const width = node.tagName === 'img' && String(node.properties?.title ?? '').match(/^width=(\d+)$/)?.[1];
   if (width) { node.properties.style = `width:${width}px`; delete node.properties.title; }
   node.children?.forEach((/** @type {any} */ child, /** @type {number} */ i) => {
     const src = child.tagName === 'img' && node.tagName !== 'a' ? String(child.properties?.src ?? '') : '';
     if (!src.includes('assets/images/')) return;
-    const href = `/assets/images/${encodeURIComponent(decodeURIComponent(src.split('/').pop() ?? ''))}`;
+    const href = `${basePrefix}/assets/images/${encodeURIComponent(decodeURIComponent(src.split('/').pop() ?? ''))}`;
     node.children[i] = { type: 'element', tagName: 'a', properties: { href, target: '_blank', className: ['lightbox'] }, children: [child] };
   });
 });
 
 export default defineConfig({
   site: SITE,
+  base: BASE,
   // URLs as on the old site: /about, /open-telemetry/traces/<slug> (no trailing slash) → about.html, …/<slug>.html
   trailingSlash: 'never',
   build: { format: 'file' },
@@ -85,7 +122,7 @@ export default defineConfig({
       // route stays robots=noindex permanently — the `articles` corpus is the canonical indexable copy
       // of that content — so they must not appear here (a sitemap listing noindex URLs sends Google
       // mixed signals). Kept: `/` (the concept home), the article corpus, category and static pages.
-      filter: (page) => !/^\/(videos|categories|news|newsletter|live|home|design-system)(\/|$)/.test(new URL(page).pathname.replace(/\.html$/, '')),
+      filter: (page) => !/^\/(videos|categories|news|newsletter|live|home|design-system)(\/|$)/.test(new URL(page).pathname.replace(/\.html$/, '').slice(basePrefix.length)),
     }),
     {
       // Feed Me on dynatrace.com downloads /assets/images/<filename> from /api/blog.json: keep the originals at their old URLs.
@@ -100,6 +137,7 @@ export default defineConfig({
             if (name.normalize('NFD') !== name && !existsSync(images + name.normalize('NFD'))) await copyFile(images + name, images + name.normalize('NFD'));
           }
           await folderIndexes(fileURLToPath(dir).replace(/\/$/, ''));
+          await baseRedirects(fileURLToPath(dir).replace(/\/$/, ''));
         },
       },
     },

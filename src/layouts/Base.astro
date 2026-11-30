@@ -7,7 +7,7 @@ import Header from '~/components/Header.astro';
 import Footer from '~/components/Footer.astro';
 import ConceptNav from '~/components/concept/ConceptNav.astro';
 import ConceptFooter from '~/components/concept/ConceptFooter.astro';
-import { DEFAULT_DESCRIPTION, SITE_NAME } from '~/lib/site';
+import { BASE_URL, DEFAULT_DESCRIPTION, SITE_NAME, withBase } from '~/lib/site';
 import { pageTitle } from '~/lib/seo';
 
 interface Props {
@@ -24,7 +24,10 @@ interface Props {
 const { title, description = DEFAULT_DESCRIPTION, image, robots = 'all', jsonLd = [], siteNameFirst = false, stickyHeader = true, chrome = 'craft', bodyClass } = Astro.props;
 
 const fullTitle = pageTitle(title, siteNameFirst);
-const canonical = new URL(Astro.url.pathname, Astro.site).href;
+// Canonical always points at the production root domain, so strip any deploy base from the path
+// (the /isitobservable-website/ preview must not canonicalise to a URL that won't exist at go-live).
+const canonicalPath = BASE_URL === '/' ? Astro.url.pathname : Astro.url.pathname.replace(BASE_URL.replace(/\/$/, ''), '') || '/';
+const canonical = new URL(canonicalPath, Astro.site).href;
 const og = image && (await getImage({ src: image, width: 1200, height: 630, fit: 'cover', format: 'jpg' }));
 const twitter = image && (await getImage({ src: image, width: 800, height: 418, fit: 'cover', format: 'jpg' }));
 const abs = (src: string) => new URL(src, Astro.site).href;
@@ -65,11 +68,11 @@ const json = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
     {twitter && <meta name="twitter:image" content={abs(twitter.src)} />}
     {twitter && <meta name="twitter:image:width" content="800" />}
     {twitter && <meta name="twitter:image:height" content="418" />}
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-    <link rel="manifest" href="/site.webmanifest" />
-    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5" />
+    <link rel="apple-touch-icon" sizes="180x180" href={withBase('/apple-touch-icon.png')} />
+    <link rel="icon" type="image/png" sizes="32x32" href={withBase('/favicon-32x32.png')} />
+    <link rel="icon" type="image/png" sizes="16x16" href={withBase('/favicon-16x16.png')} />
+    <link rel="manifest" href={withBase('/site.webmanifest')} />
+    <link rel="mask-icon" href={withBase('/safari-pinned-tab.svg')} color="#5bbad5" />
     <meta name="msapplication-TileColor" content="#da532c" />
     <meta name="theme-color" content="#ffffff" />
     {jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={json(data)} />)}
