@@ -1,5 +1,9 @@
 [
   {
+    "src": "/home",
+    "dest": "/"
+  },
+  {
     "src": "/observable-lightning-talks-feb-2025-2",
     "dest": "/observable-lightning-talks-june-2025"
   },

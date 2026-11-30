@@ -1,6 +1,6 @@
 # isitobservable.io
 
-Static Astro site. All content is Markdown/JSON in `src/content/`, images in `src/assets/images/`. No CMS, no database, no server code. It replaced Craft CMS in 2026-11: same content, same URLs (no trailing slash), same look, and `/api/blog.json` keeps its contract.
+Static Astro site. All content is Markdown/JSON in `src/content/`, images in `src/assets/images/`. No CMS, no database, no server code. It replaced Craft CMS in 2026-11: same content, same article URLs (no trailing slash), and `/api/blog.json` keeps its contract. The front door `/` is the rebranded Concept C "Broadcast × Observatory" home (promoted from the `/home` preview at the ISI-7997 cutover); the long-form article corpus keeps its original nested URLs and remains the sole source of `/api/blog.json` (ruling ISI-7994).
 
 ## Commands
 
@@ -9,7 +9,6 @@ npm run dev       # http://localhost:4321
 npm run check     # astro check: types + content schemas
 npm run build     # astro build + Pagefind index (dist/)
 npm run preview   # serve dist/
-npm run parity    # compare dist/ with the live Craft site (only while Craft is live)
 npm run import    # re-import from a Craft DB dump (only while Craft is live, see the header of scripts/import-craft.ts)
 ```
 
@@ -64,7 +63,6 @@ npm run import    # re-import from a Craft DB dump (only while Craft is live, se
 
 ```bash
 npm run check && npm run build
-npm run parity   # while Craft is live
 ```
 
 ## What changed against Craft (deliberate)
@@ -83,7 +81,7 @@ npm run parity   # while Craft is live
 
 - Hosting: GitHub Pages (repo `isItObservable/isitobservable-website`), custom domain isitobservable.io. Check after the first deploy: `/open-telemetry`, `/open-telemetry/`, `/about/`, the redirects, and an `image.url` from `/api/blog.json` with its `//assets/…`.
 - GitHub Actions deploy plus a daily rebuild (YouTube teaser).
-- Cutover, then delete `scripts/import-craft.ts`, `scripts/code-fixes.json`, `scripts/check-parity.ts` and the devDependencies `mysql2`, `turndown`, `@types/turndown`, `yaml`.
+- Parity is retired (`npm run parity` and `scripts/check-parity.ts` gone at the ISI-7997 cutover — it only compared against live Craft). Still to delete once Craft is fully decommissioned: `scripts/import-craft.ts`, `scripts/code-fixes.json`, the `import` npm script, and the devDependencies `mysql2`, `turndown`, `@types/turndown`, `yaml`.
 
 ## Deliberately not
 
