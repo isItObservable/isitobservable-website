@@ -1,6 +1,5 @@
 ---
 // Concept C footer — light: mascot lockup, nav, social, RSS. Spec: parent plan §5.4.
-import Logo from '~/icons/logo-isitobservable.svg';
 import Social from '~/components/Social.astro';
 import { SITE_NAME, withBase } from '~/lib/site';
 
@@ -17,7 +16,8 @@ const links = [
 <footer class="footer surface-read">
   <div class="container inner">
     <a class="lockup" href={withBase('/')} aria-label={`${SITE_NAME} — home`}>
-      <Logo class="logo" aria-label={SITE_NAME} role="img" />
+      <img class="mark" src={withBase('/logo-isitobservable-mark.png')} alt="" width="34" height="34" />
+      <span class="wordmark">IsItObservable</span>
     </a>
     <nav class="links" aria-label="Footer">
       {links.map((l) => <a href={l.href}>{l.title}</a>)}
@@ -31,7 +31,8 @@ const links = [
   .footer { padding: 48px 0 32px; border-top: 1px solid var(--border-light, rgba(3, 43, 68, 0.1)); color: var(--navy); }
   .inner { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
   .lockup { display: flex; align-items: center; gap: 10px; }
-  .logo { height: 32px; width: auto; }
+  .mark { display: block; width: 34px; height: 34px; }
+  .wordmark { font-family: var(--font-arcade); font-size: 10px; color: var(--navy); }
   .links { display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; font-weight: 500; color: rgba(3, 43, 68, 0.7); }
   .links a:hover { color: var(--navy); }
   .social { margin-left: auto; }

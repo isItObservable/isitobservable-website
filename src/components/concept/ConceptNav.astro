@@ -1,7 +1,6 @@
 ---
 // Concept C light top nav (read zone): mascot badge + pixel wordmark + links, a red LIVE pill when a
 // stream is scheduled/live, and a dark Subscribe button. Navy ink on white. Spec: parent plan §5.1.
-import Logo from '~/icons/logo-isitobservable.svg';
 import { getLivestreams } from '~/lib/concept';
 import { YOUTUBE_CHANNEL_URL, withBase } from '~/lib/site';
 
@@ -22,7 +21,8 @@ const liveLabel = live
 ---
 <nav class="nav" aria-label="Main">
   <a class="lockup" href={withBase('/')} aria-label="Is It Observable — home">
-    <Logo class="logo" aria-label="Is It Observable" role="img" />
+    <img class="mark" src={withBase('/logo-isitobservable-mark.png')} alt="" width="34" height="34" />
+    <span class="wordmark">IsItObservable</span>
     <span class="tagline">the blog of every video</span>
   </a>
   <div class="links">
@@ -41,8 +41,9 @@ const liveLabel = live
     padding: 12px 24px; background: color-mix(in srgb, var(--white) 90%, transparent);
     backdrop-filter: blur(8px); border-bottom: 1px solid var(--border-light, rgba(3, 43, 68, 0.1));
   }
-  .lockup { display: flex; align-items: center; gap: 12px; }
-  .logo { height: 30px; width: auto; }
+  .lockup { display: flex; align-items: center; gap: 10px; }
+  .mark { display: block; width: 34px; height: 34px; }
+  .wordmark { font-family: var(--font-arcade); font-size: 10px; color: var(--navy); }
   .tagline { display: none; font-size: 12px; color: rgba(3, 43, 68, 0.55); }
   @media (min-width: 800px) { .tagline { display: inline; } }
   .links { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: 14px; font-weight: 500; color: rgba(3, 43, 68, 0.7); }
