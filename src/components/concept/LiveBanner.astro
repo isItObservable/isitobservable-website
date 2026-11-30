@@ -3,6 +3,7 @@
 // air. Live now → pulsing badge + Watch; scheduled → date + Register, with a link to the full /live
 // schedule. Hidden entirely when nothing is coming up. Spec: parent plan §5 home 'next live' banner.
 import { type Livestream, catColor, streamWatchUrl, streamWhen } from '~/lib/concept';
+import { withBase } from '~/lib/site';
 import CategoryTag from './CategoryTag.astro';
 
 interface Props { stream: Livestream }
@@ -23,7 +24,7 @@ const action = streamWatchUrl(l);
     {action && (
       <a class="cta" href={action} target="_blank" rel="noopener">{live ? '▶ Watch live' : 'Register'}</a>
     )}
-    <a class="schedule" href="/live">Full schedule →</a>
+    <a class="schedule" href={withBase('/live')}>Full schedule →</a>
   </div>
 </section>
 

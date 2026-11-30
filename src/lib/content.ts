@@ -2,6 +2,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ImageMetadata } from 'astro';
 import categoriesFile from '~/content/categories.json';
 import topicsFile from '~/content/topics.json';
+import { withBase } from '~/lib/site';
 
 const IMAGES = import.meta.glob<{ default: ImageMetadata }>('/src/assets/images/*', { eager: true });
 
@@ -33,7 +34,7 @@ export const getCategories = async () => inFileOrder(await getCollection('catego
 export const getTopics = async () => inFileOrder(await getCollection('topics'), topicsFile);
 
 /** /open-telemetry/traces/foo */
-export const entryUrl = (e: Entry) => `/${e.id}`;
+export const entryUrl = (e: Entry) => withBase(`/${e.id}`);
 /** Articles live in their category folder; pages name it in frontmatter. */
 export const categoryId = (e: Entry) => (e.collection === 'articles' ? e.id.split('/').slice(0, -1).join('/') : e.data.category?.id) || undefined;
 export const topCategoryId = (e: Entry) => categoryId(e)?.split('/')[0];
@@ -56,4 +57,4 @@ export const readingTime = (markdown: string) => {
 export const formatDate = (date: Date) => new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'America/Los_Angeles' }).format(date);
 
 /** Topics have no pages of their own; they link to the search. */
-export const topicUrl = (title: string) => `/search?q=${encodeURIComponent(title)}`;
+export const topicUrl = (title: string) => withBase(`/search?q=${encodeURIComponent(title)}`);

@@ -16,6 +16,7 @@ import NewsletterBlock from '~/components/concept/NewsletterBlock.astro';
 import LiveBanner from '~/components/concept/LiveBanner.astro';
 import { byCategory, catColor, catLabel, featuredVideo, getLivestreams, getNews, getVideos, nextLive } from '~/lib/concept';
 import { categoryTitle, entryImage, entryUrl, getArticles, topCategoryId } from '~/lib/content';
+import { withBase } from '~/lib/site';
 
 const videos = await getVideos();
 const featured = featuredVideo(videos);
@@ -26,9 +27,9 @@ const live = nextLive(await getLivestreams());
 
 // v1 rail scope (plan §3.4): Latest + OpenTelemetry + Kubernetes. News lives in the Newsroom below.
 const rails = [
-  { title: 'Latest', videos: videos.slice(0, 12), accent: undefined, seeAll: '/videos' },
-  { title: catLabel('otel'), videos: groups.get('otel') ?? [], accent: catColor('otel'), seeAll: '/categories/otel' },
-  { title: catLabel('k8s'), videos: groups.get('k8s') ?? [], accent: catColor('k8s'), seeAll: '/categories/k8s' },
+  { title: 'Latest', videos: videos.slice(0, 12), accent: undefined, seeAll: withBase('/videos') },
+  { title: catLabel('otel'), videos: groups.get('otel') ?? [], accent: catColor('otel'), seeAll: withBase('/categories/otel') },
+  { title: catLabel('k8s'), videos: groups.get('k8s') ?? [], accent: catColor('k8s'), seeAll: withBase('/categories/k8s') },
 ];
 
 const news = await getNews();

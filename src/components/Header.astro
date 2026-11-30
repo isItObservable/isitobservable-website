@@ -9,15 +9,15 @@ import Burger from '~/icons/nav-burger-dark.svg';
 import YoutubeWhite from '~/icons/youtube-white.svg';
 import Social from './Social.astro';
 import { getCategories } from '~/lib/content';
-import { NAV, YOUTUBE_CHANNEL_URL } from '~/lib/site';
+import { NAV, YOUTUBE_CHANNEL_URL, withBase } from '~/lib/site';
 
 interface Props { sticky: boolean }
 const { sticky } = Astro.props;
 
 const categories = await getCategories();
 const items = NAV.map((item) => ('category' in item
-  ? { ...item, href: `/${item.category}`, children: categories.filter((c) => c.data.parent?.id === item.category).map((c) => ({ title: c.data.title, href: `/${c.id}` })) }
-  : { ...item, children: undefined }));
+  ? { ...item, href: withBase(`/${item.category}`), children: categories.filter((c) => c.data.parent?.id === item.category).map((c) => ({ title: c.data.title, href: withBase(`/${c.id}`) })) }
+  : { ...item, href: withBase(item.href), children: undefined }));
 // Active when one of the last two URL segments is the item's slug: on /observability and /observability/kubernetes, not on articles.
 const segments = Astro.url.pathname.split('/').filter(Boolean).slice(-2);
 const isActive = (href: string) => segments.includes(href.split('/').pop()!);
@@ -26,7 +26,7 @@ const isActive = (href: string) => segments.includes(href.split('/').pop()!);
   <nav aria-label="Main Navigation">
     <div class="bar">
       <div class="start">
-        <a class="logo" href="/"><Logo aria-label="Logo Is It Observable" role="img" /></a>
+        <a class="logo" href={withBase('/')}><Logo aria-label="Logo Is It Observable" role="img" /></a>
         <ul class="desktop">
           {items.map((item) => (
             <li>
@@ -46,7 +46,7 @@ const isActive = (href: string) => segments.includes(href.split('/').pop()!);
         </ul>
       </div>
       <div class="end">
-        <form class="search" action="/search" role="search" data-search>
+        <form class="search" action={withBase('/search')} role="search" data-search>
           <input name="q" type="search" placeholder="Search Topic" aria-label="Search Topic" />
           <button class="open" type="button" aria-label="Open search" data-search-open><Search aria-hidden="true" /></button>
           <button class="close" type="button" aria-label="Close search" data-search-close><Close aria-hidden="true" /></button>

@@ -1,21 +1,21 @@
 ---
 // Concept C footer — light: mascot lockup, nav, social, RSS. Spec: parent plan §5.4.
 import Social from '~/components/Social.astro';
-import { SITE_NAME } from '~/lib/site';
+import { SITE_NAME, withBase } from '~/lib/site';
 
 const year = new Date().getFullYear();
 const links = [
-  { title: 'Videos', href: '/videos' },
-  { title: 'Blogs', href: '/' },
-  { title: 'CloudNative News', href: '/news/cloudnative' },
-  { title: 'OTel News', href: '/news/otel' },
-  { title: 'Newsletter', href: '/newsletter' },
-  { title: 'About', href: '/about' },
+  { title: 'Videos', href: withBase('/videos') },
+  { title: 'Blogs', href: withBase('/') },
+  { title: 'CloudNative News', href: withBase('/news/cloudnative') },
+  { title: 'OTel News', href: withBase('/news/otel') },
+  { title: 'Newsletter', href: withBase('/newsletter') },
+  { title: 'About', href: withBase('/about') },
 ];
 ---
 <footer class="footer surface-read">
   <div class="container inner">
-    <a class="lockup" href="/" aria-label={`${SITE_NAME} — home`}>
+    <a class="lockup" href={withBase('/')} aria-label={`${SITE_NAME} — home`}>
       <span class="badge" aria-hidden="true">?</span>
       <span class="wordmark">IsItObservable</span>
     </a>

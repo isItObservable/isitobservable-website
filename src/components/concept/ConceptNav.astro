@@ -2,13 +2,13 @@
 // Concept C light top nav (read zone): mascot badge + pixel wordmark + links, a red LIVE pill when a
 // stream is scheduled/live, and a dark Subscribe button. Navy ink on white. Spec: parent plan §5.1.
 import { getLivestreams } from '~/lib/concept';
-import { YOUTUBE_CHANNEL_URL } from '~/lib/site';
+import { YOUTUBE_CHANNEL_URL, withBase } from '~/lib/site';
 
 const links = [
-  { title: 'Videos', href: '/videos' },
-  { title: 'Blogs', href: '/' },
-  { title: 'News', href: '/news/cloudnative' },
-  { title: 'Newsletter', href: '/newsletter' },
+  { title: 'Videos', href: withBase('/videos') },
+  { title: 'Blogs', href: withBase('/') },
+  { title: 'News', href: withBase('/news/cloudnative') },
+  { title: 'Newsletter', href: withBase('/newsletter') },
 ];
 
 // A LIVE pill appears while a stream is scheduled or on air (the full banner lands in ISI-7952).
@@ -20,15 +20,15 @@ const liveLabel = live
   : null;
 ---
 <nav class="nav" aria-label="Main">
-  <a class="lockup" href="/" aria-label="Is It Observable — home">
+  <a class="lockup" href={withBase('/')} aria-label="Is It Observable — home">
     <span class="badge" aria-hidden="true">?</span>
     <span class="wordmark">IsItObservable</span>
     <span class="tagline">the blog of every video</span>
   </a>
   <div class="links">
     {links.map((l) => <a href={l.href}>{l.title}</a>)}
-    {liveLabel && <a class="live-pill" href="/live">{liveLabel}</a>}
-    <a class="search" href="/search" aria-label="Search">
+    {liveLabel && <a class="live-pill" href={withBase('/live')}>{liveLabel}</a>}
+    <a class="search" href={withBase('/search')} aria-label="Search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
     </a>
     <a class="subscribe" href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener">Subscribe</a>

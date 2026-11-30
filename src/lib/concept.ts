@@ -5,6 +5,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ImageMetadata } from 'astro';
 import { type CategoryId, categoryColor, categoryLabel } from '~/content/taxonomy';
+import { withBase } from '~/lib/site';
 
 export type Video = CollectionEntry<'videos'>;
 export type Livestream = CollectionEntry<'livestreams'>;
@@ -17,7 +18,7 @@ const newest = (a: { data: { publishDate: Date } }, b: { data: { publishDate: Da
 
 /** Stable URL key: explicit slug when set, otherwise the file id (last path segment). */
 export const videoSlug = (v: Video) => v.data.slug ?? v.id.split('/').pop()!;
-export const videoUrl = (v: Video) => `/videos/${videoSlug(v)}`;
+export const videoUrl = (v: Video) => withBase(`/videos/${videoSlug(v)}`);
 
 /** Published videos (past livestreams fold in here once they carry a youtubeId), newest first. */
 export const getVideos = async () =>
@@ -73,7 +74,7 @@ export const NEWS_FEEDS = [
 export const newsFeed = (key: NewsFeedKey) => NEWS_FEEDS.find((f) => f.key === key)!;
 export const newsFeedKey = (n: News): NewsFeedKey => (n.data.category === 'cloudnative' ? 'cloudnative' : 'otel');
 export const newsSlug = (n: News) => n.data.slug ?? n.id.split('/').pop()!;
-export const newsUrl = (n: News) => `/news/${newsFeedKey(n)}/${newsSlug(n)}`;
+export const newsUrl = (n: News) => withBase(`/news/${newsFeedKey(n)}/${newsSlug(n)}`);
 
 /** Both news feeds, newest edition first, for the home Newsroom. */
 export const getNews = async (): Promise<News[]> =>

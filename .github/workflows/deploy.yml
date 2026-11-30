@@ -27,7 +27,12 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci --no-audit --no-fund
+      # GitHub Pages serves this repo from the /isitobservable-website/ subpath, so the build must
+      # emit subpath-prefixed asset/link URLs (astro.config.mjs → base). Drop this env (base → '/')
+      # once the custom domain isitobservable.io is configured on the Pages site. ISI-8016.
       - run: npm run build
+        env:
+          ASTRO_BASE: /isitobservable-website
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

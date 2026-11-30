@@ -2,7 +2,7 @@
 // "The Friday Briefing" — a navy block on the light editorial zone with inline capture and a cyan
 // Subscribe, posting straight to Buttondown (static site, no server). Spec: parent plan §5.3c.
 // The archive of past issues lives at /newsletter (~/lib/newsletter.ts). Handle: ~/lib/site.ts.
-import { BUTTONDOWN_SUBSCRIBE_URL } from '~/lib/site';
+import { BUTTONDOWN_SUBSCRIBE_URL, withBase } from '~/lib/site';
 ---
 <section class="newsletter">
   <div class="content">
@@ -15,7 +15,7 @@ import { BUTTONDOWN_SUBSCRIBE_URL } from '~/lib/site';
     <input id="nl-email" name="email" type="email" required placeholder="you@example.com" autocomplete="email" />
     <input type="hidden" name="embed" value="1" />
     <button type="submit">Subscribe</button>
-    <a class="archive" href="/newsletter">Past issues →</a>
+    <a class="archive" href={withBase('/newsletter')}>Past issues →</a>
   </form>
 </section>
 

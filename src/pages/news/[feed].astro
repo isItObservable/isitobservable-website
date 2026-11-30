@@ -6,6 +6,7 @@ import Base from '~/layouts/Base.astro';
 import NewsroomItem from '~/components/concept/NewsroomItem.astro';
 import NewsletterBlock from '~/components/concept/NewsletterBlock.astro';
 import { NEWS_FEEDS, newsFeed, getNewsByFeed, catColor, type NewsFeedKey } from '~/lib/concept';
+import { withBase } from '~/lib/site';
 
 export async function getStaticPaths() {
   return Promise.all(
@@ -34,7 +35,7 @@ const current = newsFeed(feed);
       {NEWS_FEEDS.map((f) => (
         <a
           class:list={['feed-tab', { 'is-active': f.key === feed }]}
-          href={`/news/${f.key}`}
+          href={withBase(`/news/${f.key}`)}
           aria-current={f.key === feed ? 'page' : undefined}
           style={`--accent: ${catColor(f.category)}`}
         >{f.label}</a>
