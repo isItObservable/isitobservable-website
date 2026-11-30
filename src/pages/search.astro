@@ -1,12 +1,113 @@
 ---
-// /search?q=… : all entries are rendered, the client keeps the Pagefind matches in score order (~/scripts/listing.ts).
+// /search?q=… on the Concept C UI (ISI-8044): a prominent Pagefind-bound search input, category and
+// topic filter chips (kept per the board default, restyled to the design tokens), and the same
+// editorial cards as the homepage "Latest blogs" grid (BlogCard). All entries are rendered at build
+// time; the client keeps the Pagefind matches in score order (~/scripts/search.ts).
 import Base from '~/layouts/Base.astro';
-import Listing from '~/components/Listing.astro';
-import { getArticles, getCategories, getPages } from '~/lib/content';
+import BlogCard from '~/components/concept/BlogCard.astro';
+import { categoryId, entryUrl, getArticles, getCategories, getPages, getTopics } from '~/lib/content';
 
 const entries = [...(await getArticles()), ...(await getPages())];
 const subcategories = (await getCategories()).filter((c) => c.data.parent); // filter by subcategory
+const used = new Set(entries.flatMap((e) => e.data.topics.map((t) => t.id)));
+const topics = (await getTopics()).filter((t) => used.has(t.id)); // only topics that occur in the entries
 ---
 <Base title="Search" description="Search Is It Observable and explore technologies." siteNameFirst stickyHeader={false} chrome="concept" robots="noindex" indexBody={false}>
-  <Listing title="Search" entries={entries} categories={subcategories} search />
+  <div class="container page" data-search-root>
+    <header class="head">
+      <p class="eyebrow">SEARCH</p>
+      <h1>Search</h1>
+      <p class="dek">Every video, blog, and page of the observability archive.</p>
+    </header>
+
+    <form class="search-form" role="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
+      <input type="search" name="q" placeholder="Search articles, videos, topics…" autocomplete="off" enterkeyhint="search" aria-label="Search the site" data-search-input />
+      <button type="button" class="clear" data-search-clear hidden aria-label="Clear search">&times;</button>
+    </form>
+
+    <div class="filters">
+      {subcategories.length > 0 && (
+        <div class="group" role="group" aria-label="Filter by category">
+          <span class="label">Category</span>
+          {subcategories.map((c) => <button class="chip" type="button" data-filter-kind="category" data-filter-value={c.id} aria-pressed="false">{c.data.title}</button>)}
+        </div>
+      )}
+      {topics.length > 0 && (
+        <div class="group" role="group" aria-label="Filter by topic">
+          <span class="label">Topic</span>
+          {topics.map((t) => <button class="chip" type="button" data-filter-kind="topic" data-filter-value={t.id} aria-pressed="false">{t.data.title}</button>)}
+        </div>
+      )}
+      <button class="reset" type="button" data-filter-reset hidden>Reset filters</button>
+    </div>
+
+    <p class="result-count" data-result-count aria-live="polite">Browse all {entries.length} entries</p>
+
+    <ul class="grid" data-grid>
+      {entries.map((entry) => (
+        <li data-card data-url={entryUrl(entry)} data-category={categoryId(entry) ?? ''} data-topics={entry.data.topics.map((t) => t.id).join(',')}>
+          <BlogCard entry={entry} />
+        </li>
+      ))}
+    </ul>
+
+    <div class="empty" data-empty hidden>
+      <p class="empty-title">No results found</p>
+      <p class="empty-dek">Try another keyword, or clear the active filters.</p>
+    </div>
+
+    <nav class="pages" aria-label="Pages" data-pages></nav>
+  </div>
 </Base>
+
+<script>
+  import '~/scripts/search.ts';
+</script>
+
+<style>
+  .page { padding: 32px 24px 64px; display: grid; gap: 28px; }
+  .head { display: grid; gap: 8px; }
+  .eyebrow { font-family: var(--font-arcade); font-size: 9px; letter-spacing: 1px; color: var(--navy-600); }
+  .head h1 { color: var(--navy); }
+  .dek { font-size: var(--step-0); color: rgba(3, 43, 68, 0.6); }
+
+  /* Prominent input: the pill the rest of the concept UI uses for filters, scaled up to a search field. */
+  .search-form { position: relative; display: flex; align-items: center; }
+  .search-form svg { position: absolute; left: 20px; color: var(--navy-600); pointer-events: none; }
+  .search-form input {
+    appearance: none; width: 100%; height: 54px; padding: 0 52px; font: inherit; font-size: 16px;
+    color: var(--navy); background: var(--white); border: 1px solid var(--border-light, rgba(3, 43, 68, 0.15)); border-radius: 999px;
+  }
+  .search-form input::placeholder { color: rgba(3, 43, 68, 0.45); }
+  .search-form input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 1px var(--navy); }
+  .clear { position: absolute; right: 12px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: rgba(3, 43, 68, 0.6); font-size: 18px; line-height: 1; }
+  .clear:hover { color: var(--navy); background: var(--light-gray); }
+  .clear[hidden] { display: none; }
+
+  /* Filter chips: same pill as the /videos category filter, multi-select (old checkbox semantics). */
+  .filters { display: grid; gap: 12px; }
+  .group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .label { font-family: var(--font-arcade); font-size: 9px; letter-spacing: 1px; color: var(--navy-600); margin-right: 2px; }
+  .chip { font-size: 13px; font-weight: 600; color: rgba(3, 43, 68, 0.7); background: var(--white); border: 1px solid var(--border-light, rgba(3, 43, 68, 0.1)); padding: 6px 14px; border-radius: 999px; }
+  .chip:hover { border-color: var(--navy); }
+  .chip[aria-pressed='true'] { color: var(--navy); border-color: var(--navy); box-shadow: 0 0 0 1px var(--navy); }
+  .reset { justify-self: start; font-size: 13px; font-weight: 600; color: rgba(3, 43, 68, 0.6); text-decoration: underline; }
+  .reset:hover { color: var(--navy); }
+  .reset[hidden] { display: none; }
+
+  .result-count { font-size: 14px; color: rgba(3, 43, 68, 0.6); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+  .grid li { margin: 0; }
+  .grid li[hidden] { display: none; }
+
+  .empty { display: grid; gap: 8px; justify-items: start; padding: 48px 0; }
+  .empty[hidden] { display: none; }
+  .empty-title { font-family: var(--font-head); font-size: 20px; font-weight: 600; color: var(--navy); }
+  .empty-dek { font-size: 14px; color: rgba(3, 43, 68, 0.6); }
+
+  .pages { display: flex; gap: 12px; }
+  .pages :global(button) { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--white); border: 1px solid var(--border-light, rgba(3, 43, 68, 0.1)); color: var(--navy); font-size: 14px; font-weight: 600; }
+  .pages :global(button[aria-current='page']) { background: var(--navy); border-color: var(--navy); color: var(--white); }
+</style>
