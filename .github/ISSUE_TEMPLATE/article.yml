@@ -1,0 +1,83 @@
+# ISI-7953 / design ISI-7924 §1a — Article (video → blog). Maps 1:1 to the `videos/` collection
+# (src/content.config.ts). Field labels below are the contract parsed by scripts/publish-issue.ts;
+# the `Category` dropdown options are kept equal to src/content/taxonomy.ts by validate-templates.yml.
+#
+# Labels: `publish` fires the Track B fallback Action (publish-content.yml) today; `recycle:article`
+# is the ContentRemixer (Track A) trigger used once the homelab operator is live (then `publish` is
+# dropped from this form so only one engine drafts — design ISI-7924 §2/§7).
+name: 📝 Article (video → blog)
+description: Publish a new article or video write-up to the hub.
+title: '[Article] '
+labels: [publish, 'content:article', 'recycle:article']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill this in to publish a new **article**. A pull request is opened for a human to review and
+        merge — nothing goes live automatically. Leave optional fields blank if they don't apply.
+  - type: input
+    id: title
+    attributes:
+      label: Title
+      description: The headline shown on the card and the article page.
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      description: Drives the category tile color. Must be one of the site categories.
+      # KEEP IN SYNC with src/content/taxonomy.ts — enforced by validate-templates.yml.
+      options:
+        - Kubernetes
+        - OpenTelemetry
+        - CloudNative News
+        - OTel News
+        - Security
+    validations:
+      required: true
+  - type: input
+    id: youtube-video-id
+    attributes:
+      label: YouTube video ID
+      description: Just the ID (e.g. dQw4w9WgXcQ), not the full URL. Leave blank if there's no video.
+    validations:
+      required: false
+  - type: input
+    id: tags
+    attributes:
+      label: Tags
+      description: Comma-separated, optional (e.g. tracing, metrics).
+    validations:
+      required: false
+  - type: input
+    id: publish-date
+    attributes:
+      label: Publish date
+      description: YYYY-MM-DD. Defaults to today if left blank.
+    validations:
+      required: false
+  - type: textarea
+    id: description
+    attributes:
+      label: Short description
+      description: One paragraph shown on the card and in the social/OG preview.
+    validations:
+      required: true
+  - type: textarea
+    id: body
+    attributes:
+      label: Body / source notes
+      description: The article content, or raw notes / a transcript for ContentRemixer to polish.
+    validations:
+      required: true
+  - type: dropdown
+    id: featured
+    attributes:
+      label: Featured on home?
+      description: Surface this in the home hero / first rail.
+      options:
+        - 'no'
+        - 'yes'
+    validations:
+      required: false

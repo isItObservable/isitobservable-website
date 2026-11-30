@@ -1,0 +1,52 @@
+---
+// Cinematic hero for the featured episode, rendered on the dark screening-room surface. Eyebrow +
+// headline + category tag + EP number + twin "▶ Watch / 📖 Read the blog" CTAs, over a dimmed
+// thumbnail backdrop. Spec: parent plan §5.2a.
+import { Image } from 'astro:assets';
+import CategoryTag from './CategoryTag.astro';
+import { type Video, cardImage, videoUrl, ytWatch } from '~/lib/concept';
+
+interface Props { video: Video; episode?: number }
+const { video: v, episode } = Astro.props;
+const img = cardImage(v);
+const url = videoUrl(v);
+const ep = episode != null ? `EP. ${String(episode).padStart(3, '0')}` : null;
+---
+<section class="hero">
+  <div class="backdrop" aria-hidden="true">
+    {img && 'local' in img && <Image src={img.local} alt="" widths={[800, 1280]} sizes="100vw" loading="eager" />}
+    {img && 'remote' in img && <img src={img.remote} alt="" width="1280" height="720" />}
+  </div>
+  <div class="content">
+    <p class="eyebrow">UNDERSTAND · OBSERVE · DECIDE</p>
+    <h1 class="headline">{v.data.title}</h1>
+    <p class="dek">{v.data.description}</p>
+    <div class="row">
+      <CategoryTag category={v.data.category} />
+      {ep && <span class="ep">{ep}</span>}
+    </div>
+    <div class="cta-row">
+      {v.data.youtubeId && <a class="cta-primary" href={ytWatch(v.data.youtubeId)} target="_blank" rel="noopener">▶ Watch</a>}
+      <a class="cta-ghost" href={url}>📖 Read the blog</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero { position: relative; overflow: hidden; padding: 48px; display: grid; }
+  @media (min-width: 800px) { .hero { padding: 64px; min-height: 420px; align-content: center; } }
+  .backdrop { position: absolute; inset: 0; z-index: 0; }
+  .backdrop :global(img) { width: 100%; height: 100%; object-fit: cover; opacity: 0.28; }
+  .hero::after { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(90deg, var(--ink) 20%, transparent); }
+  .content { position: relative; z-index: 1; display: grid; gap: 14px; justify-items: start; max-width: 42rem; }
+  .eyebrow { font-family: var(--font-arcade); font-size: 9px; letter-spacing: 1px; color: rgba(255, 255, 255, 0.55); margin: 0; }
+  .headline { font-family: var(--font-head); font-size: clamp(28px, 5vw, 44px); line-height: 1.1; color: var(--white); margin: 0; }
+  .dek { margin: 0; font-size: var(--step-0); line-height: 1.6; color: rgba(255, 255, 255, 0.75); }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .ep { font-family: var(--font-arcade); font-size: 9px; color: rgba(255, 255, 255, 0.7); }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+  .cta-primary { background: var(--white); color: var(--navy); font-weight: 600; padding: 10px 20px; border-radius: 10px; }
+  .cta-primary:hover { background: color-mix(in srgb, var(--white) 88%, var(--cat-k8s)); }
+  .cta-ghost { border: 1px solid rgba(255, 255, 255, 0.25); color: var(--white); font-weight: 600; padding: 10px 20px; border-radius: 10px; }
+  .cta-ghost:hover { border-color: var(--cat-k8s); box-shadow: 0 0 24px -6px var(--cat-k8s); }
+</style>

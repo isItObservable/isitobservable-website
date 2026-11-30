@@ -52,6 +52,7 @@
   --arcade: var(--font-arcade);      /* alias kept for the Concept C prototype classes (.arcade) */
   --radius-screen: 2rem;      /* signature rounded "screen" radius */
   --shadow-screen: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+  --live: #ff385c;            /* livestream signal — LIVE pill, next-live banner, play button */
 
   /* Type scale: small steps are fixed, larger ones grow fluidly from 320px to 1066px (16px × 1.1ⁿ → 18px × 1.2ⁿ). */
   --step-m4: 10.93px;

@@ -1,0 +1,25 @@
+# ISI-7953 / design ISI-7924 §1e — fail fast if the Issue Form Category dropdowns drift from the
+# content taxonomy (src/content/taxonomy.ts). Catching this at template level means a category
+# rename never silently produces an unpublishable issue. Runs only when the templates or the
+# taxonomy change.
+name: validate-templates
+on:
+  push:
+    paths:
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'src/content/taxonomy.ts'
+      - 'scripts/check-issue-templates.mjs'
+  pull_request:
+    paths:
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'src/content/taxonomy.ts'
+      - 'scripts/check-issue-templates.mjs'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .node-version }
+      - run: node scripts/check-issue-templates.mjs

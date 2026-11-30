@@ -1,0 +1,13 @@
+---
+// Category pill — neon fill with dark ink (AA). One accent owns a category everywhere (taxonomy.ts).
+import type { CategoryId } from '~/content/taxonomy';
+import { catColor, catLabel } from '~/lib/concept';
+
+interface Props { category: CategoryId; class?: string }
+const { category, class: cls } = Astro.props;
+---
+<span class:list={['tag', cls]} style={`--tag: ${catColor(category)}`}>{catLabel(category)}</span>
+
+<style>
+  .tag { font-size: 12px; font-weight: 700; color: var(--ink); background: var(--tag); padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+</style>

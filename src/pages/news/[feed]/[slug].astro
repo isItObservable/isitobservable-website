@@ -1,0 +1,79 @@
+---
+// /news/<feed>/<slug> — one news edition. Edition #, date and feed tag, then the ingested Markdown
+// body and the list of linked sections, with a link back to the canonical source. Spec: §6 news.
+import { render } from 'astro:content';
+import Base from '~/layouts/Base.astro';
+import Prose from '~/components/Prose.astro';
+import CategoryTag from '~/components/concept/CategoryTag.astro';
+import { NEWS_FEEDS, newsFeed, newsFeedKey, newsSlug, getNewsByFeed, catColor } from '~/lib/concept';
+import { formatDate } from '~/lib/content';
+
+export async function getStaticPaths() {
+  const feeds = await Promise.all(NEWS_FEEDS.map((f) => getNewsByFeed(f.key)));
+  return feeds.flat().map((issue) => ({
+    params: { feed: newsFeedKey(issue), slug: newsSlug(issue) },
+    props: { issue },
+  }));
+}
+
+const { issue } = Astro.props;
+const feed = newsFeed(newsFeedKey(issue));
+const { Content } = await render(issue);
+const sections = issue.data.sections ?? [];
+---
+<Base title={issue.data.title} description={issue.data.description} chrome="concept" robots="noindex">
+  <article class="container page" style={`--accent: ${catColor(issue.data.category)}`}>
+    <nav class="back"><a href={`/news/${feed.key}`}>← {feed.label}</a></nav>
+
+    <header class="head">
+      <div class="row">
+        <CategoryTag category={issue.data.category} />
+        <span class="edition">Edition #{issue.data.issueNumber}</span>
+        <time datetime={issue.data.publishDate.toISOString()}>{formatDate(issue.data.publishDate)}</time>
+      </div>
+      <h1>{issue.data.title}</h1>
+      <p class="dek">{issue.data.description}</p>
+    </header>
+
+    <Prose><Content /></Prose>
+
+    {sections.length > 0 && (
+      <section class="sections">
+        <h2 class="sections-title">In this edition</h2>
+        <ul>
+          {sections.map((s) => (
+            <li>
+              {s.url
+                ? <a href={s.url} target="_blank" rel="noopener">{s.title}</a>
+                : <span>{s.title}</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <footer class="foot">
+      <a class="source" href={issue.data.sourceUrl} target="_blank" rel="noopener">Read the full edition at the source →</a>
+    </footer>
+  </article>
+</Base>
+
+<style>
+  .page { padding: 24px 24px 64px; display: grid; gap: 28px; max-width: 760px; }
+  .back a { font-size: 14px; font-weight: 600; color: var(--navy-600); }
+  .back a:hover { text-decoration: underline; }
+  .head { display: grid; gap: 12px; }
+  .head .row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 13px; color: rgba(3, 43, 68, 0.55); }
+  .edition { font-family: var(--font-arcade); font-size: 10px; color: var(--accent); }
+  .head h1 { color: var(--navy); }
+  .head .dek { font-size: var(--step-0); line-height: 1.6; color: rgba(3, 43, 68, 0.7); margin: 0; }
+  .sections { border-top: 2px solid var(--accent); padding-top: 20px; display: grid; gap: 12px; }
+  .sections-title { font-family: var(--font-head); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: rgba(3, 43, 68, 0.5); }
+  .sections ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 8px; }
+  .sections li { margin: 0; }
+  .sections a { color: var(--navy-600); font-weight: 600; }
+  .sections a:hover { text-decoration: underline; }
+  .foot { border-top: 1px solid var(--border-light, rgba(3, 43, 68, 0.1)); padding-top: 20px; }
+  .source { font-size: 14px; font-weight: 600; color: var(--navy-600); }
+  .source:hover { text-decoration: underline; }
+</style>

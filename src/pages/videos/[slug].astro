@@ -1,0 +1,76 @@
+---
+// Video→blog detail: the dark "cinema" screening room on top (embedded YouTube lazy facade + title +
+// category + Watch), then the light reading zone for the blog body, then a navy "related" shelf. The
+// hybrid watch=navy / read=white rule applied to one page. Spec: parent plan §5 /videos/:slug.
+import { render } from 'astro:content';
+import Base from '~/layouts/Base.astro';
+import Prose from '~/components/Prose.astro';
+import CategoryTag from '~/components/concept/CategoryTag.astro';
+import YouTubeEmbed from '~/components/concept/YouTubeEmbed.astro';
+import Rail from '~/components/concept/Rail.astro';
+import { getVideos, videoSlug, catColor, ytWatch } from '~/lib/concept';
+import { formatDate } from '~/lib/content';
+
+export async function getStaticPaths() {
+  const videos = await getVideos();
+  return videos.map((video) => ({ params: { slug: videoSlug(video) }, props: { video } }));
+}
+
+const { video } = Astro.props;
+const { Content } = await render(video);
+const all = await getVideos();
+const related = all.filter((v) => v.id !== video.id && v.data.category === video.data.category).slice(0, 8);
+---
+<Base title={video.data.title} description={video.data.description} chrome="concept" robots="noindex">
+  <div class="container page">
+    <nav class="back"><a href="/videos">← All videos</a></nav>
+
+    <section class="cinema surface-watch">
+      {video.data.youtubeId && <YouTubeEmbed id={video.data.youtubeId} title={video.data.title} />}
+      <div class="cinema-meta">
+        <div class="row">
+          <CategoryTag category={video.data.category} />
+          <time datetime={video.data.publishDate.toISOString()}>{formatDate(video.data.publishDate)}</time>
+        </div>
+        <h1>{video.data.title}</h1>
+        <p class="dek">{video.data.description}</p>
+        {video.data.youtubeId && (
+          <a class="watch" href={ytWatch(video.data.youtubeId)} target="_blank" rel="noopener">▶ Watch on YouTube</a>
+        )}
+      </div>
+    </section>
+
+    <article class="read">
+      <Prose><Content /></Prose>
+      {video.data.tags.length > 0 && (
+        <ul class="tags">{video.data.tags.map((t) => <li>#{t}</li>)}</ul>
+      )}
+    </article>
+
+    {related.length > 0 && (
+      <section class="related surface-watch">
+        <Rail title="Related episodes" videos={related} accent={catColor(video.data.category)} seeAll={`/categories/${video.data.category}`} />
+      </section>
+    )}
+  </div>
+</Base>
+
+<style>
+  .page { padding: 24px 24px 64px; display: grid; gap: 40px; max-width: 920px; }
+  .back a { font-size: 14px; font-weight: 600; color: var(--navy-600); }
+  .back a:hover { text-decoration: underline; }
+
+  .cinema { border-radius: var(--radius-screen); padding: 20px; display: grid; gap: 24px; }
+  @media (min-width: 800px) { .cinema { padding: 28px; } }
+  .cinema-meta { display: grid; gap: 12px; justify-items: start; }
+  .cinema-meta .row { display: flex; align-items: center; gap: 12px; font-size: 13px; color: rgba(255, 255, 255, 0.6); }
+  .cinema-meta h1 { color: var(--white); }
+  .cinema-meta .dek { font-size: var(--step-0); line-height: 1.6; color: rgba(255, 255, 255, 0.78); }
+  .cinema-meta .watch { background: var(--white); color: var(--navy); font-weight: 600; padding: 9px 18px; border-radius: 10px; }
+  .cinema-meta .watch:hover { box-shadow: 0 0 24px -6px var(--cat-k8s); }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2.5rem; list-style: none; }
+  .tags li { margin: 0; font-size: 12px; font-weight: 600; color: var(--navy-600); background: var(--light-gray); padding: 4px 10px; border-radius: 999px; }
+
+  .related { border-radius: var(--radius-screen); box-shadow: var(--shadow-screen); padding: 28px; }
+</style>

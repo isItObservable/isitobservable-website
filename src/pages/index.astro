@@ -1,75 +1,111 @@
 ---
+// Concept C home — "Broadcast × Observatory": a light editorial page carrying an inset navy
+// "screening room" (hero + category video rails = watch), followed by the white editorial zone
+// (latest blogs + newsroom + newsletter = read). Spec: parent plan §5.
+//
+// This is the site front door. ISI-7997 promoted it from the /home preview to `/` at the Craft
+// cutover (ruling ISI-7994: the `videos` hub is the canonical presentation layer, indexed at `/`;
+// the `articles` corpus keeps its own nested URLs + is the sole source of /api/blog.json). This is
+// the one concept route that is indexable — every other concept route stays robots=noindex.
 import { Image } from 'astro:assets';
 import Base from '~/layouts/Base.astro';
-import ArticleRow from '~/components/ArticleRow.astro';
-import TopicsCloud from '~/components/TopicsCloud.astro';
-import YouTubeTeaser from '~/components/YouTubeTeaser.astro';
-import { categoryId, categoryTitle, entryImage, entryUrl, fallbackImage, getArticles, getCategories, getPages, getTopics, topCategoryId, type Entry } from '~/lib/content';
-import { latestVideo } from '~/lib/youtube';
-import { YOUTUBE_CHANNEL_URL } from '~/lib/site';
+import Hero from '~/components/concept/Hero.astro';
+import Rail from '~/components/concept/Rail.astro';
+import NewsroomItem from '~/components/concept/NewsroomItem.astro';
+import NewsletterBlock from '~/components/concept/NewsletterBlock.astro';
+import LiveBanner from '~/components/concept/LiveBanner.astro';
+import { byCategory, catColor, catLabel, featuredVideo, getLivestreams, getNews, getVideos, nextLive } from '~/lib/concept';
+import { categoryTitle, entryImage, entryUrl, getArticles, topCategoryId } from '~/lib/content';
 
-const articles = await getArticles();
-const latest = articles[0]!; // the newest article leads
-const latestImage = entryImage(latest);
-const video = await latestVideo();
-const topics = (await getTopics()).map((t) => t.data);
+const videos = await getVideos();
+const featured = featuredVideo(videos);
+const groups = byCategory(videos);
 
-// One row per top-level category, ordered by its newest entry.
-const categories = await getCategories();
-const rows = new Map<string, Entry[]>();
-for (const entry of [...articles, ...(await getPages())].sort((a, b) => b.data.date.getTime() - a.data.date.getTime())) {
-  const top = topCategoryId(entry);
-  if (top) rows.set(top, [...(rows.get(top) ?? []), entry]);
-}
+// "Next live" broadcast strip — only rendered when a stream is scheduled or on air.
+const live = nextLive(await getLivestreams());
+
+// v1 rail scope (plan §3.4): Latest + OpenTelemetry + Kubernetes. News lives in the Newsroom below.
+const rails = [
+  { title: 'Latest', videos: videos.slice(0, 12), accent: undefined, seeAll: '/videos' },
+  { title: catLabel('otel'), videos: groups.get('otel') ?? [], accent: catColor('otel'), seeAll: '/categories/otel' },
+  { title: catLabel('k8s'), videos: groups.get('k8s') ?? [], accent: catColor('k8s'), seeAll: '/categories/k8s' },
+];
+
+const news = await getNews();
+// The written side — existing articles, newest first. Category title resolved here (async).
+const blogs = await Promise.all(
+  (await getArticles()).slice(0, 8).map(async (a) => ({ entry: a, image: entryImage(a), category: await categoryTitle(topCategoryId(a)) })),
+);
 ---
-<Base title="Home">
-  <div class="intro">
-    <div class="container inner">
-      <div class="latest">
-        <a href={entryUrl(latest)}>
-          <Image class="lead" src={latestImage.src} alt={latestImage.alt} widths={[800, 1200, 1600]} sizes="(min-width: 800px) 58vw, 100vw" loading="eager" fetchpriority="high" />
-        </a>
-        <span class="label">{await categoryTitle(categoryId(latest))}</span>
-        <h2>{latest.data.title}</h2>
-        <a class="button" href={entryUrl(latest)}>Read article</a>
-      </div>
-      <div class="side">
-        {video ? (
-          <>
-            <h3>Latest YouTube Video</h3>
-            <YouTubeTeaser href={video.url}><img src={video.thumbnail} alt="Latest YouTube Video" width="640" height="480" /></YouTubeTeaser>
-          </>
-        ) : (
-          <>
-            <h3>Our YouTube channel</h3>
-            <YouTubeTeaser href={YOUTUBE_CHANNEL_URL}><Image src={fallbackImage()} alt="" widths={[400, 800]} sizes="33vw" /></YouTubeTeaser>
-          </>
-        )}
-        <h3>Search by Topic</h3>
-        <TopicsCloud topics={topics} />
-      </div>
-    </div>
-  </div>
+<Base title="Home" chrome="concept">
+  <div class="container page">
+    {live && <LiveBanner stream={live} />}
 
-  <div class="rows">
-    {[...rows].map(([id, entries]) => (
-      <ArticleRow title={categories.find((c) => c.id === id)!.data.title} link={`/${id}`} entries={entries} />
-    ))}
+    {featured && (
+      <section class="screening surface-watch">
+        <Hero video={featured} episode={videos.length} />
+        <div class="rails">
+          {rails.map((r) => <Rail title={r.title} videos={r.videos} accent={r.accent} seeAll={r.seeAll} />)}
+        </div>
+      </section>
+    )}
+
+    <section class="editorial">
+      <header class="zone-head">
+        <h2 class="rail-title">Latest blogs</h2>
+        <p class="zone-dek">The written side of every video.</p>
+      </header>
+      <div class="blog-grid">
+        {blogs.map(({ entry, image, category }) => (
+          <article class="blog-card">
+            <a class="thumb" href={entryUrl(entry)}>
+              <Image src={image.src} alt={image.alt} widths={[264, 528]} sizes="(min-width: 800px) 300px, 80vw" loading="lazy" />
+            </a>
+            {category && <span class="cat">{category}</span>}
+            <h3 class="title"><a href={entryUrl(entry)}>{entry.data.title}</a></h3>
+            <div class="actions">
+              <a class="read" href={entryUrl(entry)}>Read</a>
+              {entry.data.youtube && <a class="watch" href={entry.data.youtube} target="_blank" rel="noopener">▶ Watch</a>}
+            </div>
+          </article>
+        ))}
+      </div>
+
+      {news.length > 0 && (
+        <section class="newsroom">
+          <header class="zone-head"><h2 class="rail-title">The Newsroom</h2></header>
+          <div class="news-list">{news.slice(0, 8).map((n) => <NewsroomItem item={n} />)}</div>
+        </section>
+      )}
+
+      <NewsletterBlock />
+    </section>
   </div>
 </Base>
 
 <style>
-  .intro { padding: 3rem 0 4rem; background: var(--light-gray); }
-  @media (min-width: 800px) { .inner { display: flex; justify-content: space-between; } .latest { width: 58.333%; } .side { width: 33.333%; } }
-  .latest { margin-bottom: 2rem; }
-  @media (min-width: 800px) { .latest { margin-bottom: 0; } }
-  .lead { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 1.25rem; }
-  .latest .label { display: block; margin-bottom: 0.5rem; color: var(--primary); letter-spacing: normal; }
-  .latest h2 { line-height: 1.25; }
-  .latest .button { margin-top: 2rem; }
-  .side h3 { margin-bottom: 0.75rem; font-size: var(--step-2); }
-  .side :global(.teaser) { margin: 1.5rem 0 2rem; }
-  .rows { overflow: hidden; padding: 3.5rem 0 1.5rem; }
-  @media (min-width: 800px) { .rows { padding-top: 4.5rem; } }
-  .rows > :global(* + *) { margin-top: 2.5rem; }
+  .page { padding: 24px 24px 64px; display: grid; gap: 48px; }
+  .screening { border-radius: var(--radius-screen); box-shadow: var(--shadow-screen); overflow: hidden; }
+  .rails { display: grid; gap: 32px; padding: 32px; }
+  @media (min-width: 800px) { .rails { padding: 40px 48px; } }
+
+  .editorial { display: grid; gap: 40px; }
+  .zone-head { display: flex; align-items: baseline; gap: 16px; }
+  .rail-title { font-family: var(--font-head); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: rgba(3, 43, 68, 0.5); }
+  .zone-dek { font-size: 14px; color: rgba(3, 43, 68, 0.55); }
+
+  .blog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; margin-top: 16px; }
+  .blog-card { display: grid; gap: 8px; justify-items: start; }
+  .blog-card .thumb { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; }
+  .blog-card .thumb :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .blog-card .cat { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--navy-600); }
+  .blog-card .title { font-family: var(--font-head); font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--navy); }
+  .blog-card .title a:hover { color: var(--navy-600); }
+  .blog-card .actions { display: flex; gap: 12px; font-size: 13px; font-weight: 600; }
+  .blog-card .read { color: var(--navy); }
+  .blog-card .watch { color: rgba(3, 43, 68, 0.6); }
+  .blog-card .actions a:hover { text-decoration: underline; }
+
+  .newsroom { display: grid; gap: 4px; border-top: 2px solid var(--navy); padding-top: 24px; }
+  .news-list { display: grid; }
 </style>

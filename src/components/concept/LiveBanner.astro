@@ -1,0 +1,50 @@
+---
+// Home "next live" banner: a navy broadcast strip that only appears when a stream is scheduled or on
+// air. Live now → pulsing badge + Watch; scheduled → date + Register, with a link to the full /live
+// schedule. Hidden entirely when nothing is coming up. Spec: parent plan §5 home 'next live' banner.
+import { type Livestream, catColor, streamWatchUrl, streamWhen } from '~/lib/concept';
+import CategoryTag from './CategoryTag.astro';
+
+interface Props { stream: Livestream }
+const { stream: l } = Astro.props;
+const live = l.data.status === 'live';
+const action = streamWatchUrl(l);
+---
+<section class="banner surface-watch" style={`--accent: ${catColor(l.data.category)}`} aria-label="Next livestream">
+  <div class="left">
+    <span class:list={['flag', { live }]}>{live ? '● LIVE NOW' : 'NEXT LIVE'}</span>
+    <div class="info">
+      <h2 class="title">{l.data.title}</h2>
+      <p class="when">{live ? 'On air now' : streamWhen(l.data.startsAt)}</p>
+    </div>
+  </div>
+  <div class="right">
+    <CategoryTag category={l.data.category} />
+    {action && (
+      <a class="cta" href={action} target="_blank" rel="noopener">{live ? '▶ Watch live' : 'Register'}</a>
+    )}
+    <a class="schedule" href="/live">Full schedule →</a>
+  </div>
+</section>
+
+<style>
+  .banner {
+    border-radius: var(--radius-screen); box-shadow: var(--shadow-screen);
+    padding: 24px 28px; display: grid; gap: 20px;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  @media (min-width: 800px) { .banner { grid-template-columns: 1fr auto; align-items: center; padding: 28px 40px; } }
+  .left { display: grid; gap: 10px; }
+  .flag { font-family: var(--font-arcade); font-size: 10px; letter-spacing: 1px; color: var(--accent); }
+  .flag.live { color: #fff; background: var(--live); padding: 3px 8px; border-radius: 999px; justify-self: start; animation: pulse 1.6s ease-in-out infinite; }
+  .info { display: grid; gap: 4px; }
+  .title { font-family: var(--font-head); font-size: 22px; color: var(--white); margin: 0; }
+  .when { margin: 0; font-size: 14px; color: rgba(255, 255, 255, 0.72); }
+  .right { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  .cta { background: var(--white); color: var(--navy); font-weight: 700; padding: 9px 18px; border-radius: 10px; white-space: nowrap; }
+  .cta:hover { box-shadow: 0 0 24px -6px var(--accent); }
+  .schedule { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.7); white-space: nowrap; }
+  .schedule:hover { color: var(--white); }
+  @keyframes pulse { 50% { opacity: 0.55; } }
+  @media (prefers-reduced-motion: reduce) { .flag.live { animation: none; } }
+</style>

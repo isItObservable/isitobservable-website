@@ -1,0 +1,40 @@
+---
+// Concept C footer — light: mascot lockup, nav, social, RSS. Spec: parent plan §5.4.
+import Social from '~/components/Social.astro';
+import { SITE_NAME } from '~/lib/site';
+
+const year = new Date().getFullYear();
+const links = [
+  { title: 'Videos', href: '/videos' },
+  { title: 'Blogs', href: '/' },
+  { title: 'CloudNative News', href: '/news/cloudnative' },
+  { title: 'OTel News', href: '/news/otel' },
+  { title: 'Newsletter', href: '/newsletter' },
+  { title: 'About', href: '/about' },
+];
+---
+<footer class="footer surface-read">
+  <div class="container inner">
+    <a class="lockup" href="/" aria-label={`${SITE_NAME} — home`}>
+      <span class="badge" aria-hidden="true">?</span>
+      <span class="wordmark">IsItObservable</span>
+    </a>
+    <nav class="links" aria-label="Footer">
+      {links.map((l) => <a href={l.href}>{l.title}</a>)}
+    </nav>
+    <div class="social"><Social variant="blue" /></div>
+  </div>
+  <p class="legal container">© {year} {SITE_NAME}. Broadcast × Observatory.</p>
+</footer>
+
+<style>
+  .footer { padding: 48px 0 32px; border-top: 1px solid var(--border-light, rgba(3, 43, 68, 0.1)); color: var(--navy); }
+  .inner { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+  .lockup { display: flex; align-items: center; gap: 10px; }
+  .badge { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--navy); color: var(--white); font-family: var(--font-head); font-weight: 700; }
+  .wordmark { font-family: var(--font-arcade); font-size: 10px; color: var(--navy); }
+  .links { display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; font-weight: 500; color: rgba(3, 43, 68, 0.7); }
+  .links a:hover { color: var(--navy); }
+  .social { margin-left: auto; }
+  .legal { margin-top: 24px; font-size: 12px; color: rgba(3, 43, 68, 0.55); }
+</style>
