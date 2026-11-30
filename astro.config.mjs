@@ -121,8 +121,10 @@ export default defineConfig({
       // Only the indexable surface belongs in the sitemap (ruling ISI-7994 §3.2). Every concept hub
       // route stays robots=noindex permanently — the `articles` corpus is the canonical indexable copy
       // of that content — so they must not appear here (a sitemap listing noindex URLs sends Google
-      // mixed signals). Kept: `/` (the concept home), the article corpus, category and static pages.
-      filter: (page) => !/^\/(videos|categories|news|newsletter|live|home|search|design-system)(\/|$)/.test(new URL(page).pathname.replace(/\.html$/, '').slice(basePrefix.length)),
+      // mixed signals). Kept: `/` (concept home), `/blog` + `/categories/*` (the indexable listing
+      // surface, ISI-8043), the article corpus, and static pages. `/videos` stays excluded: it renders
+      // the same corpus as `/blog` and is kept noindex as the duplicate-content guard.
+      filter: (page) => !/^\/(videos|news|newsletter|live|home|search|design-system)(\/|$)/.test(new URL(page).pathname.replace(/\.html$/, '').slice(basePrefix.length)),
     }),
     {
       // Feed Me on dynatrace.com downloads /assets/images/<filename> from /api/blog.json: keep the originals at their old URLs.
