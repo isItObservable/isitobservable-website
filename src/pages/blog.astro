@@ -1,7 +1,7 @@
 ---
-// Blogs library: the reading surface for the video→blog twin corpus, filterable by category
-// client-side (no backend — cards are static; the filter just toggles them). This is the indexable
-// listing (ISI-8043); /videos renders the same corpus but stays noindex as the dup guard.
+// Blogs library: every episode has a companion blog — this is the reading-first index, filterable by
+// category client-side (cards are static; the filter just toggles them). Indexable (the canonical blog
+// listing surface; /videos stays noindex as the watch-first twin). Spec: ISI-8043 (ISI-8023 fix).
 import Base from '~/layouts/Base.astro';
 import VideoCard from '~/components/concept/VideoCard.astro';
 import StreamCard from '~/components/concept/StreamCard.astro';
@@ -18,12 +18,12 @@ const cats = (Object.keys(taxonomy) as CategoryId[]).filter(
   (id) => (groups.get(id)?.length ?? 0) > 0 || recCats.has(id),
 );
 ---
-<Base title="Blogs" description="Read the blog behind every Is It Observable episode. Browse by category." chrome="concept">
+<Base title="Blogs" description="Every Is It Observable episode has a companion blog — read them all, filterable by category." chrome="concept">
   <div class="container page">
     <header class="head">
       <p class="eyebrow">LIBRARY</p>
       <h1>Blogs</h1>
-      <p class="dek">Every episode is also a written blog. Read the walkthrough, grab the code, browse by category.</p>
+      <p class="dek">The blog of every video. Browse the write-ups by category.</p>
     </header>
 
     {cats.length > 0 && (
