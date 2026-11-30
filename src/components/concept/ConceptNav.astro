@@ -1,0 +1,66 @@
+---
+// Concept C light top nav (read zone): mascot badge + pixel wordmark + links, a red LIVE pill when a
+// stream is scheduled/live, and a dark Subscribe button. Navy ink on white. Spec: parent plan §5.1.
+import { getLivestreams } from '~/lib/concept';
+import { YOUTUBE_CHANNEL_URL } from '~/lib/site';
+
+const links = [
+  { title: 'Videos', href: '/videos' },
+  { title: 'Blogs', href: '/' },
+  { title: 'News', href: '/news/cloudnative' },
+  { title: 'Newsletter', href: '/newsletter' },
+];
+
+// A LIVE pill appears while a stream is scheduled or on air (the full banner lands in ISI-7952).
+const live = (await getLivestreams()).find((l) => l.data.status !== 'past');
+const liveLabel = live
+  ? live.data.status === 'live'
+    ? 'LIVE NOW'
+    : `LIVE ${new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Paris' }).format(live.data.startsAt).toUpperCase()}`
+  : null;
+---
+<nav class="nav" aria-label="Main">
+  <a class="lockup" href="/" aria-label="Is It Observable — home">
+    <span class="badge" aria-hidden="true">?</span>
+    <span class="wordmark">IsItObservable</span>
+    <span class="tagline">the blog of every video</span>
+  </a>
+  <div class="links">
+    {links.map((l) => <a href={l.href}>{l.title}</a>)}
+    {liveLabel && <a class="live-pill" href="/live">{liveLabel}</a>}
+    <a class="search" href="/search" aria-label="Search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
+    </a>
+    <a class="subscribe" href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener">Subscribe</a>
+  </div>
+</nav>
+
+<style>
+  .nav {
+    position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 16px;
+    padding: 12px 24px; background: color-mix(in srgb, var(--white) 90%, transparent);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--border-light, rgba(3, 43, 68, 0.1));
+  }
+  .lockup { display: flex; align-items: center; gap: 10px; }
+  .badge {
+    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+    background: var(--navy); color: var(--white); font-family: var(--font-head); font-weight: 700;
+  }
+  .wordmark { font-family: var(--font-arcade); font-size: 10px; color: var(--navy); }
+  .tagline { display: none; font-size: 12px; color: rgba(3, 43, 68, 0.55); }
+  @media (min-width: 800px) { .tagline { display: inline; } }
+  .links { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: 14px; font-weight: 500; color: rgba(3, 43, 68, 0.7); }
+  .links a:not(.subscribe):not(.live-pill):hover { color: var(--navy); }
+  .links > a:nth-child(2), .links > a:nth-child(3), .links > a:nth-child(4) { display: none; }
+  @media (min-width: 800px) { .links > a { display: inline !important; } }
+  .live-pill {
+    background: var(--live, #ff385c); color: #fff; font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px; animation: pulse 1.6s ease-in-out infinite;
+  }
+  .search { display: inline-grid; place-items: center; color: rgba(3, 43, 68, 0.7); }
+  .search:hover { color: var(--navy); }
+  .subscribe { background: var(--navy); color: var(--white); font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 8px; }
+  .subscribe:hover { background: var(--navy-600); }
+  @keyframes pulse { 50% { opacity: 0.55; } }
+  @media (prefers-reduced-motion: reduce) { .live-pill { animation: none; } }
+</style>

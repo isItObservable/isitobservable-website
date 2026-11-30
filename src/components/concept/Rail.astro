@@ -1,0 +1,38 @@
+---
+// Category / video rail: an accent bar + label header with a `See all →` link, over a horizontally
+// scroll-snapping track of cards (next-card peek). Lives inside the navy screening room on the home.
+// Spec: parent plan §3.2/§5 "Category/video rail".
+import VideoCard from './VideoCard.astro';
+import type { Video } from '~/lib/concept';
+
+interface Props {
+  title: string;
+  videos: Video[];
+  seeAll?: string; // href for "See all →"
+  accent?: string; // CSS colour for the accent bar; defaults to neutral (white on dark)
+}
+const { title, videos, seeAll, accent } = Astro.props;
+---
+{videos.length > 0 && (
+  <section class="rail">
+    <header class="head">
+      <h2 class="rail-title"><span class="bar" style={accent ? `background: ${accent}` : undefined}></span>{title}</h2>
+      {seeAll && <a class="see-all" href={seeAll}>See all →</a>}
+    </header>
+    <div class="track" role="list">
+      {videos.map((v) => <div class="cell" role="listitem"><VideoCard video={v} /></div>)}
+    </div>
+  </section>
+)}
+
+<style>
+  .rail { display: grid; gap: 16px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .rail-title { display: flex; align-items: center; gap: 10px; font-family: var(--font-head); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--white); }
+  .bar { width: 22px; height: 4px; border-radius: 2px; background: currentColor; }
+  .see-all { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.7); white-space: nowrap; }
+  .see-all:hover { color: var(--white); }
+  .track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 264px); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; scrollbar-width: thin; }
+  .cell { scroll-snap-align: start; }
+  @media (min-width: 800px) { .track { grid-auto-columns: minmax(264px, 300px); } }
+</style>

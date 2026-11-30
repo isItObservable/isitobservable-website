@@ -1,0 +1,73 @@
+---
+// /newsletter — "The Friday Briefing" signup + a build-time archive of past issues read from
+// Buttondown's public RSS (~/lib/newsletter.ts). Static: the form POSTs straight to Buttondown, the
+// archive is baked at build time (empty state when the feed is absent). Spec: parent plan §5.3c,
+// ISI-7954. Preview chrome (noindex) like the other concept pages until the Craft cutover.
+import Base from '~/layouts/Base.astro';
+import NewsletterBlock from '~/components/concept/NewsletterBlock.astro';
+import { getNewsletterIssues } from '~/lib/newsletter';
+import { BUTTONDOWN_ARCHIVE_URL, BUTTONDOWN_RSS_URL } from '~/lib/site';
+
+const issues = await getNewsletterIssues();
+const when = (d: Date) => new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(d);
+---
+<Base title="Newsletter" description="The Friday Briefing — cloud-native and OpenTelemetry, distilled into one short email every Friday. Subscribe and browse past issues." chrome="concept" robots="noindex">
+  <div class="container page">
+    <header class="head">
+      <p class="eyebrow">NEWSLETTER</p>
+      <h1>The Friday Briefing</h1>
+      <p class="dek">One short email every Friday — the cloud-native and OpenTelemetry stories worth your time, with the videos and news behind them.</p>
+    </header>
+
+    <NewsletterBlock />
+
+    <section class="block">
+      <header class="block-head">
+        <h2 class="block-title">Past issues</h2>
+        <a class="see-all" href={BUTTONDOWN_RSS_URL} target="_blank" rel="noopener">RSS →</a>
+      </header>
+
+      {issues.length > 0 ? (
+        <ul class="archive">
+          {issues.map((issue) => (
+            <li class="issue">
+              <a class="issue-link" href={issue.url} target="_blank" rel="noopener">
+                <time class="date" datetime={issue.date.toISOString()}>{when(issue.date)}</time>
+                <span class="issue-title">{issue.title}</span>
+                {issue.summary && <span class="issue-summary">{issue.summary}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="empty">
+          The archive fills in as issues go out. In the meantime, see everything on
+          <a href={BUTTONDOWN_ARCHIVE_URL} target="_blank" rel="noopener">Buttondown</a>.
+        </p>
+      )}
+    </section>
+  </div>
+</Base>
+
+<style>
+  .page { padding: 32px 24px 64px; display: grid; gap: 40px; }
+  .head { display: grid; gap: 8px; max-width: 46rem; }
+  .eyebrow { font-family: var(--font-arcade); font-size: 9px; letter-spacing: 1px; color: var(--navy-600); }
+  .head h1 { color: var(--navy); }
+  .dek { font-size: var(--step-0); color: rgba(3, 43, 68, 0.6); }
+  .block { display: grid; gap: 20px; }
+  .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .block-title { font-family: var(--font-head); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: rgba(3, 43, 68, 0.5); }
+  .see-all { font-size: 13px; font-weight: 600; color: var(--navy-600); white-space: nowrap; }
+  .see-all:hover { text-decoration: underline; }
+  .archive { display: grid; gap: 2px; list-style: none; margin: 0; padding: 0; }
+  .issue { border-top: 1px solid var(--border-light, rgba(3, 43, 68, 0.1)); }
+  .issue-link { display: grid; gap: 4px; padding: 16px 0; }
+  .issue-link:hover .issue-title { color: var(--navy-600); }
+  .date { font-family: var(--font-arcade); font-size: 9px; letter-spacing: 1px; color: rgba(3, 43, 68, 0.45); }
+  .issue-title { font-family: var(--font-head); font-size: 18px; font-weight: 600; color: var(--navy); }
+  .issue-summary { font-size: 14px; color: rgba(3, 43, 68, 0.6); }
+  .empty { font-size: var(--step-0); color: rgba(3, 43, 68, 0.6); }
+  .empty a { color: var(--navy-600); font-weight: 600; }
+  .empty a:hover { text-decoration: underline; }
+</style>

@@ -1,0 +1,67 @@
+---
+// /news/<feed> — a browsable news feed (CloudNative News or OTel News). A feed switcher up top, then
+// every edition newest-first as a dense newsroom row. Text-forward: news is read, not watched.
+// Spec: parent plan §6 news feeds.
+import Base from '~/layouts/Base.astro';
+import NewsroomItem from '~/components/concept/NewsroomItem.astro';
+import NewsletterBlock from '~/components/concept/NewsletterBlock.astro';
+import { NEWS_FEEDS, newsFeed, getNewsByFeed, catColor, type NewsFeedKey } from '~/lib/concept';
+
+export async function getStaticPaths() {
+  return Promise.all(
+    NEWS_FEEDS.map(async (f) => ({
+      params: { feed: f.key },
+      props: { feed: f.key, issues: await getNewsByFeed(f.key) },
+    })),
+  );
+}
+
+const { feed, issues } = Astro.props as { feed: NewsFeedKey; issues: Awaited<ReturnType<typeof getNewsByFeed>> };
+const current = newsFeed(feed);
+---
+<Base title={current.label} description={`${current.label} from Is It Observable — every weekly edition, newest first.`} chrome="concept" robots="noindex">
+  <div class="container page">
+    <header class="head" style={`--accent: ${catColor(current.category)}`}>
+      <span class="bar" aria-hidden="true"></span>
+      <div>
+        <p class="eyebrow">NEWSROOM</p>
+        <h1>{current.label}</h1>
+        <p class="count">{issues.length} {issues.length === 1 ? 'edition' : 'editions'}</p>
+      </div>
+    </header>
+
+    <nav class="feeds" aria-label="News feeds">
+      {NEWS_FEEDS.map((f) => (
+        <a
+          class:list={['feed-tab', { 'is-active': f.key === feed }]}
+          href={`/news/${f.key}`}
+          aria-current={f.key === feed ? 'page' : undefined}
+          style={`--accent: ${catColor(f.category)}`}
+        >{f.label}</a>
+      ))}
+    </nav>
+
+    {issues.length > 0 ? (
+      <div class="list">{issues.map((n) => <NewsroomItem item={n} />)}</div>
+    ) : (
+      <p class="empty">No editions yet. They land here as the feed is ingested.</p>
+    )}
+
+    <NewsletterBlock />
+  </div>
+</Base>
+
+<style>
+  .page { padding: 32px 24px 64px; display: grid; gap: 28px; }
+  .head { display: flex; align-items: center; gap: 16px; }
+  .bar { width: 6px; align-self: stretch; min-height: 56px; border-radius: 3px; background: var(--accent); }
+  .eyebrow { font-family: var(--font-arcade); font-size: 9px; letter-spacing: 1px; color: var(--navy-600); }
+  .head h1 { color: var(--navy); }
+  .count { font-size: 14px; color: rgba(3, 43, 68, 0.55); }
+  .feeds { display: flex; flex-wrap: wrap; gap: 10px; }
+  .feed-tab { font-size: 13px; font-weight: 600; color: rgba(3, 43, 68, 0.7); background: var(--white); border: 1px solid var(--border-light, rgba(3, 43, 68, 0.1)); padding: 6px 14px; border-radius: 999px; }
+  .feed-tab:hover { border-color: var(--accent); }
+  .feed-tab.is-active { color: var(--navy); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .list { display: grid; border-bottom: 1px solid var(--border-light, rgba(3, 43, 68, 0.1)); }
+  .empty { font-size: var(--step-0); color: rgba(3, 43, 68, 0.6); }
+</style>

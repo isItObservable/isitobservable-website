@@ -1,0 +1,28 @@
+---
+// Dense newsroom row: edition # + date + headline + dek, linking to the news detail. Text-forward
+// (news is read, not watched). Accent comes from the feed's category. Spec: parent plan §5.3b.
+import { type News, newsUrl, catColor } from '~/lib/concept';
+import { formatDate } from '~/lib/content';
+
+interface Props { item: News }
+const { item } = Astro.props;
+---
+<a class="row" href={newsUrl(item)} style={`--accent: ${catColor(item.data.category)}`}>
+  <span class="edition">#{item.data.issueNumber}</span>
+  <span class="body">
+    <span class="headline">{item.data.title}</span>
+    <span class="dek">{item.data.description}</span>
+  </span>
+  <time class="date" datetime={item.data.publishDate.toISOString()}>{formatDate(item.data.publishDate)}</time>
+</a>
+
+<style>
+  .row { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--border-light, rgba(3, 43, 68, 0.1)); }
+  .row:hover .headline { color: var(--navy); }
+  .edition { font-family: var(--font-arcade); font-size: 10px; color: var(--accent); }
+  .body { display: grid; gap: 4px; }
+  .headline { font-family: var(--font-head); font-weight: 600; color: var(--navy); }
+  .dek { font-size: 14px; color: rgba(3, 43, 68, 0.6); }
+  .date { font-size: 12px; color: rgba(3, 43, 68, 0.5); white-space: nowrap; }
+  @media (max-width: 600px) { .row { grid-template-columns: auto 1fr; } .date { grid-column: 2; } }
+</style>
