@@ -1,0 +1,72 @@
+---
+// Blogs library: every episode has a companion blog — this is the reading-first index, filterable by
+// category client-side (cards are static; the filter just toggles them). Indexable (the canonical blog
+// listing surface; /videos stays noindex as the watch-first twin). Spec: ISI-8043 (ISI-8023 fix).
+import Base from '~/layouts/Base.astro';
+import VideoCard from '~/components/concept/VideoCard.astro';
+import StreamCard from '~/components/concept/StreamCard.astro';
+import { byCategory, catColor, catLabel, getLivestreams, getVideos, pastStreams } from '~/lib/concept';
+import { taxonomy, type CategoryId } from '~/content/taxonomy';
+
+const videos = await getVideos();
+// Past livestreams are recordings — they fold into the library alongside the twin episodes.
+const recordings = pastStreams(await getLivestreams());
+const groups = byCategory(videos);
+// Offer a filter for any category that has a video or a recording.
+const recCats = new Set(recordings.map((r) => r.data.category));
+const cats = (Object.keys(taxonomy) as CategoryId[]).filter(
+  (id) => (groups.get(id)?.length ?? 0) > 0 || recCats.has(id),
+);
+---
+<Base title="Blogs" description="Every Is It Observable episode has a companion blog — read them all, filterable by category." chrome="concept">
+  <div class="container page">
+    <header class="head">
+      <p class="eyebrow">LIBRARY</p>
+      <h1>Blogs</h1>
+      <p class="dek">The blog of every video. Browse the write-ups by category.</p>
+    </header>
+
+    {cats.length > 0 && (
+      <div class="filters" role="group" aria-label="Filter by category">
+        <button class="chip is-active" data-filter="all" aria-pressed="true">All</button>
+        {cats.map((id) => (
+          <button class="chip" data-filter={id} aria-pressed="false" style={`--accent: ${catColor(id)}`}>{catLabel(id)}</button>
+        ))}
+      </div>
+    )}
+
+    {videos.length > 0 || recordings.length > 0 ? (
+      <div class="grid" data-grid>
+        {videos.map((v) => <div class="cell" data-category={v.data.category}><VideoCard video={v} /></div>)}
+        {recordings.map((r) => <div class="cell" data-category={r.data.category}><StreamCard stream={r} /></div>)}
+      </div>
+    ) : (
+      <p class="empty">No blogs published yet. They land here as the library is migrated.</p>
+    )}
+  </div>
+</Base>
+
+<style>
+  .page { padding: 32px 24px 64px; display: grid; gap: 28px; }
+  .head { display: grid; gap: 8px; }
+  .eyebrow { font-family: var(--font-arcade); font-size: 9px; letter-spacing: 1px; color: var(--navy-600); }
+  .head h1 { color: var(--navy); }
+  .dek { font-size: var(--step-0); color: rgba(3, 43, 68, 0.6); }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { font-size: 13px; font-weight: 600; color: rgba(3, 43, 68, 0.7); background: var(--white); border: 1px solid var(--border-light, rgba(3, 43, 68, 0.1)); padding: 6px 14px; border-radius: 999px; }
+  .chip:hover { border-color: var(--accent, var(--navy)); }
+  .chip.is-active { color: var(--navy); border-color: var(--accent, var(--navy)); box-shadow: 0 0 0 1px var(--accent, var(--navy)); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; }
+  .cell.is-hidden { display: none; }
+  .empty { font-size: var(--step-0); color: rgba(3, 43, 68, 0.6); }
+</style>
+
+<script>
+  const filters = document.querySelectorAll<HTMLButtonElement>('.chip');
+  const cells = document.querySelectorAll<HTMLElement>('[data-grid] .cell');
+  filters.forEach((btn) => btn.addEventListener('click', () => {
+    const pick = btn.dataset.filter;
+    filters.forEach((b) => { const on = b === btn; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
+    cells.forEach((c) => c.classList.toggle('is-hidden', pick !== 'all' && c.dataset.category !== pick));
+  }));
+</script>

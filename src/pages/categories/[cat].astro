@@ -16,7 +16,7 @@ export async function getStaticPaths() {
 
 const { cat, videos } = Astro.props as { cat: CategoryId; videos: Awaited<ReturnType<typeof getVideos>> };
 ---
-<Base title={catLabel(cat)} description={`${catLabel(cat)} episodes from Is It Observable — watch and read.`} chrome="concept" robots="noindex">
+<Base title={catLabel(cat)} description={`${catLabel(cat)} episodes from Is It Observable — watch and read.`} chrome="concept">
   <div class="container page">
     <header class="head" style={`--accent: ${catColor(cat)}`}>
       <span class="bar" aria-hidden="true"></span>
