@@ -7,15 +7,15 @@
 // cutover (ruling ISI-7994: the `videos` hub is the canonical presentation layer, indexed at `/`;
 // the `articles` corpus keeps its own nested URLs + is the sole source of /api/blog.json). This is
 // the one concept route that is indexable — every other concept route stays robots=noindex.
-import { Image } from 'astro:assets';
 import Base from '~/layouts/Base.astro';
 import Hero from '~/components/concept/Hero.astro';
 import Rail from '~/components/concept/Rail.astro';
 import NewsroomItem from '~/components/concept/NewsroomItem.astro';
 import NewsletterBlock from '~/components/concept/NewsletterBlock.astro';
 import LiveBanner from '~/components/concept/LiveBanner.astro';
+import BlogCard from '~/components/concept/BlogCard.astro';
 import { byCategory, catColor, catLabel, featuredVideo, getLivestreams, getNews, getVideos, nextLive } from '~/lib/concept';
-import { categoryTitle, entryImage, entryUrl, getArticles, topCategoryId } from '~/lib/content';
+import { getArticles } from '~/lib/content';
 import { withBase } from '~/lib/site';
 
 const videos = await getVideos();
@@ -33,10 +33,8 @@ const rails = [
 ];
 
 const news = await getNews();
-// The written side — existing articles, newest first. Category title resolved here (async).
-const blogs = await Promise.all(
-  (await getArticles()).slice(0, 8).map(async (a) => ({ entry: a, image: entryImage(a), category: await categoryTitle(topCategoryId(a)) })),
-);
+// The written side — existing articles, newest first, on the shared editorial card (ISI-8044).
+const blogs = (await getArticles()).slice(0, 8);
 ---
 <Base title="Home" chrome="concept">
   <div class="container page">
@@ -57,19 +55,7 @@ const blogs = await Promise.all(
         <p class="zone-dek">The written side of every video.</p>
       </header>
       <div class="blog-grid">
-        {blogs.map(({ entry, image, category }) => (
-          <article class="blog-card">
-            <a class="thumb" href={entryUrl(entry)}>
-              <Image src={image.src} alt={image.alt} widths={[264, 528]} sizes="(min-width: 800px) 300px, 80vw" loading="lazy" />
-            </a>
-            {category && <span class="cat">{category}</span>}
-            <h3 class="title"><a href={entryUrl(entry)}>{entry.data.title}</a></h3>
-            <div class="actions">
-              <a class="read" href={entryUrl(entry)}>Read</a>
-              {entry.data.youtube && <a class="watch" href={entry.data.youtube} target="_blank" rel="noopener">▶ Watch</a>}
-            </div>
-          </article>
-        ))}
+        {blogs.map((entry) => <BlogCard entry={entry} />)}
       </div>
 
       {news.length > 0 && (
@@ -96,16 +82,6 @@ const blogs = await Promise.all(
   .zone-dek { font-size: 14px; color: rgba(3, 43, 68, 0.55); }
 
   .blog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; margin-top: 16px; }
-  .blog-card { display: grid; gap: 8px; justify-items: start; }
-  .blog-card .thumb { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; }
-  .blog-card .thumb :global(img) { width: 100%; height: 100%; object-fit: cover; }
-  .blog-card .cat { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--navy-600); }
-  .blog-card .title { font-family: var(--font-head); font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--navy); }
-  .blog-card .title a:hover { color: var(--navy-600); }
-  .blog-card .actions { display: flex; gap: 12px; font-size: 13px; font-weight: 600; }
-  .blog-card .read { color: var(--navy); }
-  .blog-card .watch { color: rgba(3, 43, 68, 0.6); }
-  .blog-card .actions a:hover { text-decoration: underline; }
 
   .newsroom { display: grid; gap: 4px; border-top: 2px solid var(--navy); padding-top: 24px; }
   .news-list { display: grid; }

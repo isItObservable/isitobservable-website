@@ -1,0 +1,37 @@
+---
+// Editorial card for written entries (articles + pages): 16:9 thumbnail, category label, title,
+// Read (+ ▶ Watch) actions. Extracted verbatim from the homepage "Latest blogs" grid (ISI-8044) so
+// /search renders the exact same card as the homepage — one card, one style. Spec: plan §5 editorial zone.
+import { Image } from 'astro:assets';
+import { categoryTitle, entryImage, entryUrl, topCategoryId, type Entry } from '~/lib/content';
+
+interface Props { entry: Entry }
+const { entry } = Astro.props;
+const image = entryImage(entry);
+const category = await categoryTitle(topCategoryId(entry));
+const youtube = 'youtube' in entry.data ? entry.data.youtube : undefined;
+---
+<article class="blog-card">
+  <a class="thumb" href={entryUrl(entry)}>
+    <Image src={image.src} alt={image.alt} widths={[264, 528]} sizes="(min-width: 800px) 300px, 80vw" loading="lazy" />
+  </a>
+  {category && <span class="cat">{category}</span>}
+  <h3 class="title"><a href={entryUrl(entry)}>{entry.data.title}</a></h3>
+  <div class="actions">
+    <a class="read" href={entryUrl(entry)}>Read</a>
+    {youtube && <a class="watch" href={youtube} target="_blank" rel="noopener">▶ Watch</a>}
+  </div>
+</article>
+
+<style>
+  .blog-card { display: grid; gap: 8px; justify-items: start; }
+  .blog-card .thumb { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; }
+  .blog-card .thumb :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .blog-card .cat { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--navy-600); }
+  .blog-card .title { font-family: var(--font-head); font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--navy); }
+  .blog-card .title a:hover { color: var(--navy-600); }
+  .blog-card .actions { display: flex; gap: 12px; font-size: 13px; font-weight: 600; }
+  .blog-card .read { color: var(--navy); }
+  .blog-card .watch { color: rgba(3, 43, 68, 0.6); }
+  .blog-card .actions a:hover { text-decoration: underline; }
+</style>

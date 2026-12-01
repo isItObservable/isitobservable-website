@@ -26,8 +26,12 @@ const { title, description = DEFAULT_DESCRIPTION, image, robots = 'all', jsonLd 
 
 const fullTitle = pageTitle(title, siteNameFirst);
 // Canonical always points at the production root domain, so strip any deploy base from the path
-// (the /isitobservable-website/ preview must not canonicalise to a URL that won't exist at go-live).
-const canonicalPath = BASE_URL === '/' ? Astro.url.pathname : Astro.url.pathname.replace(BASE_URL.replace(/\/$/, ''), '') || '/';
+// (the /isitobservable-website/ preview must not canonicalise to a URL that won't exist at go-live),
+// and the .html the 'file' build format adds to every path — /search.html → /search, /index.html → /
+// (ISI-8044: canonicals must match the go-live URLs, which have no extension).
+const canonicalPath = (BASE_URL === '/' ? Astro.url.pathname : Astro.url.pathname.replace(BASE_URL.replace(/\/$/, ''), '') || '/')
+  .replace(/\/index\.html$/, '/')
+  .replace(/\.html$/, '');
 const canonical = new URL(canonicalPath, Astro.site).href;
 const og = image && (await getImage({ src: image, width: 1200, height: 630, fit: 'cover', format: 'jpg' }));
 const twitter = image && (await getImage({ src: image, width: 800, height: 418, fit: 'cover', format: 'jpg' }));
